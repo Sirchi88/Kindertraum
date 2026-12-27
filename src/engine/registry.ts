@@ -19,5 +19,7 @@ export const GAMES: GameDef[] = [
   { id: 'instrumente', no: 44, name: 'Instrumente entdecken', house: 'klang', about: 'Spielen, aufnehmen, anhören', icon: 'm-xylophon', back: 'musik', ages: [3, 7], levels: 1, mechanic: 'Musik machen', intro: 'Such dir ein Instrument aus und spiel darauf los!', view: lazy(() => import('../games/music/Instruments')) }
 ];
 export const gamesOf = (h: HouseId) => GAMES.filter(g => g.house === h);
-export const img = (k: string) => `${import.meta.env.BASE_URL}sprites/${k}.webp`;
-export const sceneUrl = (k: string) => `${import.meta.env.BASE_URL}scenes/${k}.webp`;
+// In der Ein-Datei-Vorschau (tools/single.mjs) liegen die Bilder direkt in der Seite.
+const file = (p: string): string => (globalThis as { bilder?: Record<string, string> }).bilder?.[p] ?? import.meta.env.BASE_URL + p;
+export const img = (k: string) => file(`sprites/${k}.webp`);
+export const sceneUrl = (k: string) => file(`scenes/${k}.webp`);
