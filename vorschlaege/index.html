@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Kindertraum: 6 Vorschläge</title>
+<meta name="claude:search" content="Sechs 3D-Vorschläge für die Spielwelt der Kinder-App Kindertraum: Dorfplatz, Flussinsel, Terrassenberg, Inselkette, Laternenabend und Spielbrett. Man blättert durch sechs isometrische Dörfer im weichen Spielzeuglook, dreht sie leicht und tippt Häuser an, um den Spielbereich zu sehen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:light;--ink:#4a2f22;--paper:#fff3dc;--go:#c4583a;--soft:#f3dfba}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 17px/1.4 "Baloo 2",ui-rounded,"Trebuchet MS",sans-serif;display:grid;grid-template-rows:minmax(300px,1fr) auto;min-height:100svh;overflow-x:clip}
+.night{--ink:#fff0d8;--paper:#35335a;--go:#ffc766;--soft:#4b4878;color-scheme:dark}
+#stage{position:relative;background:var(--sky,#caa884);overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#wait,.no3d::after{position:absolute;inset:auto 0 24px;text-align:center;font-weight:600;color:#fff;text-shadow:0 1px 6px #0007}
+.no3d::after{content:"Dieses Gerät zeigt hier kein 3D. Die Bilder unten zeigen alle sechs Welten.";padding:0 20px}
+.no3d #wait{display:none}
+#tag{position:absolute;left:0;top:0;width:max-content;max-width:min(270px,80vw);background:#fff3dc;color:#4a2f22;border-radius:18px;padding:8px 16px 10px;pointer-events:none;box-shadow:0 6px 18px #3a204055;font-size:15px;line-height:1.3}
+#tag b{display:block;font-size:20px;font-weight:800}
+#panel{padding:16px max(16px,calc(50vw - 600px)) 16px}
+.top{display:flex;gap:12px;align-items:center}
+h1{font-size:34px;line-height:1.05;font-weight:800;margin:0;flex:1}
+p{margin:6px 0 0;max-width:68ch}
+#near{font-weight:600;color:var(--go)}
+.arrow{width:52px;height:52px;border:0;border-radius:50%;background:var(--go);flex:none;display:grid;place-items:center;cursor:pointer}
+.arrow svg{width:24px;height:24px;fill:none;stroke:var(--paper);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+#pick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:14px}
+#pick button{border:0;padding:5px 5px 6px;border-radius:16px;background:var(--soft);color:var(--ink);font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer;scroll-snap-align:center}
+#pick img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;margin-bottom:4px}
+#pick [aria-pressed=true]{background:var(--go);color:var(--paper)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media(max-width:760px){#pick{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:-16px;padding:0 16px 4px}#pick button{flex:0 0 122px}h1{font-size:27px}body{font-size:16px}}
+</style></head><body>
+<main id="stage"><canvas id="c" aria-label="3D-Vorschau der Spielwelt. Häuser lassen sich antippen."></canvas><div id="tag" hidden><b></b><span></span></div><div id="wait">Die Welt wird gebaut …</div></main>
+<section id="panel">
+<div class="top"><h1 id="name" aria-live="polite">1. Dorfplatz</h1>
+<button class="arrow" id="prev" aria-label="Voriger Vorschlag"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+<button class="arrow" id="next" aria-label="Nächster Vorschlag"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
+<p id="near"></p><p id="line"></p><p id="play"></p>
+<div id="pick"></div>
+</section>
+<script type="module" src="app.js"></script>
+</body></html>
