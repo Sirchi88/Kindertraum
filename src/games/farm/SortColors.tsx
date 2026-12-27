@@ -1,0 +1,18 @@
+import { useRef, useState } from 'react';
+import { img, type GameProps } from '../../engine/registry';
+import { say, sfx } from '../../engine/audio';
+import { css, shuffle, startDrag, useSize, useTimers } from '../../components/ui';
+const NAME: Record<string, string> = { rot: 'Rot', gelb: 'Gelb', blau: 'Blau', gruen: 'Grün' }, KINDS = ['ball', 'auto', 'becher', 'stern', 'klotz', 'ballon', 'fisch'];
+const PLAN: [baskets: number, items: number][] = [[2, 4], [2, 6], [3, 8], [4, 10], [4, 14]];
+export default function SortColors({ level, onDone, progress }: GameProps) {
+  const [g] = useState(() => { const [b, n] = PLAN[level - 1], cs = shuffle(Object.keys(NAME)).slice(0, b); let ks: string[] = []; while (ks.length < n) ks = [...ks, ...shuffle(KINDS)]; return { cs, items: shuffle([...Array(n)].map((_, i) => ({ c: cs[i % b], k: ks[i] }))).map(x => ({ ...x, jx: Math.random() - .5, jy: Math.random() - .5 })) }; });
+  const [inb, setIn] = useState<number[]>([]), [miss, setMiss] = useState(0), [fails, setFails] = useState<Record<number, number>>({}), [hint, setHint] = useState<string>(), [bump, setBump] = useState<string>(), [ref, s] = useSize<HTMLDivElement>(), bs = useRef<Record<string, HTMLDivElement | null>>({}), later = useTimers();
+  const N = g.items.length; let cols = 1, size = 0; for (let c = 1; c <= N; c++) { const k = Math.min(s.w / c, s.h / Math.ceil(N / c)); if (k > size) { size = k; cols = c; } } const rows = Math.ceil(N / cols), cw = s.w / cols, ch = s.h / rows; size = Math.min(size * .86, 150);
+  const drop = (i: number, x: number, y: number, tap: boolean, back: () => void) => {
+    const it = g.items[i]; if (tap) { say(NAME[it.c]); return back(); } let hit: string | undefined, best = Infinity; for (const c of g.cs) { const r = bs.current[c]!.getBoundingClientRect(), d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2); if (d < best && y > r.top - size * .5 && x > r.left - 20 && x < r.right + 20) { best = d; hit = c; } }
+    if (!hit) return back(); if (hit !== it.c) { back(); sfx.soft(); setMiss(m => m + 1); const f = (fails[i] ?? 0) + 1; setFails({ ...fails, [i]: f }); if (f > 1) { setHint(it.c); say(`Schau mal, der Korb für ${NAME[it.c]} winkt dir.`); } else say(`Das ist ${NAME[it.c]}. Wo ist der passende Korb?`); return; }
+    const l = [...inb, i]; setIn(l); setHint(undefined); setBump(it.c); later(() => setBump(undefined), 400); sfx.drop(); say(NAME[it.c] + '!'); progress(l.length, N); if (l.length === N) later(() => onDone({ mistakes: miss }), 1200);
+  };
+  return <div className="col fill"><div className="yard" ref={ref}>{s.w > 0 && g.items.map((it, i) => inb.includes(i) ? null : <div key={i} role="img" aria-label={`${it.k} in ${NAME[it.c]}`} data-color={it.c} className="thing" onPointerDown={e => startDrag(e, { lift: 1.15, onStart: sfx.pick, onDrop: (x, y, t, b) => drop(i, x, y, t, b) })} style={css({ width: size, height: size, left: (i % cols) * cw + (cw - size) / 2 + it.jx * (cw - size) * .8, top: Math.floor(i / cols) * ch + (ch - size) / 2 + it.jy * (ch - size) * .8, '--d': i * .05 + 's' })}><img src={img(`i-${it.k}-${it.c}`)} alt="" draggable={false} /></div>)}</div>
+    <div className="baskets">{g.cs.map(c => <div key={c} data-basket={c} ref={e => { bs.current[c] = e; }} className={`basket ${hint === c ? 'hint' : ''} ${bump === c ? 'bump' : ''}`}><span className="heap">{inb.filter(i => g.items[i].c === c).slice(-5).map((i, k) => <img key={i} src={img(`i-${g.items[i].k}-${c}`)} alt="" style={{ left: `${12 + (k * 37) % 48}%`, bottom: `${k * 5}%` }} />)}</span><img src={img('korb-' + c)} alt={`Korb für ${NAME[c]}`} draggable={false} /></div>)}</div></div>;
+}

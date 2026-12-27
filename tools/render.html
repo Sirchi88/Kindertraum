@@ -1,0 +1,32 @@
+<!DOCTYPE html><meta charset="utf-8"><script type="module">
+import * as T from 'three';
+import * as K from '/src/world3d/kit.js';
+import * as M from '/src/world3d/models.js';
+import { PUZZLES, BACKS, ICON } from '/src/world3d/scenes.js';
+const gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = .98;
+const mat = K.paint(), glow = n => new T.MeshBasicMaterial({ color: n ? 0xffc766 : 0xffd98a });
+const lights = (s, night, q = 9) => { s.add(new T.HemisphereLight(night ? 0x8d8fd0 : 0xfff2e0, night ? 0x5a4262 : 0xb8a2b4, night ? 1.35 : 2.1)); const d = new T.DirectionalLight(night ? 0xa9b2ff : 0xffe0b0, night ? 1.45 : 2.7); d.position.set(-3, 13, 11).multiplyScalar(1.4); d.castShadow = true; Object.assign(d.shadow.camera, { left: -q, right: q, top: q, bottom: -q, near: 1, far: 60 }); d.shadow.mapSize.set(2048, 2048); d.shadow.bias = -.0006; d.shadow.normalBias = .03; s.add(d); };
+const out = (s, c, w, h, q) => { gl.setSize(w * 2, h * 2, false); gl.render(s, c); const o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(gl.domElement, 0, 0, w, h); return o.toDataURL('image/webp', q); };
+// Einzelbild, automatisch eingepasst (box = fester Ausschnitt, damit Kleidung exakt passt)
+const shot = (obj, { size = 320, ry = .35, up = .42, fix, mask } = {}) => { const s = new T.Scene(); lights(s, false, 3); obj.rotation.y = ry; s.add(obj); if (mask) { mask.rotation.y = ry; mask.traverse(o => { if (o.isMesh) { o.material = new T.MeshBasicMaterial({ colorWrite: false }); o.renderOrder = -1; } }); s.add(mask); } s.updateMatrixWorld(true);
+  const c = new T.OrthographicCamera(-1, 1, 1, -1, .1, 50), dir = new T.Vector3(0, up, 1).normalize(); c.position.copy(dir.multiplyScalar(12)); c.lookAt(0, 0, 0); c.updateMatrixWorld();
+  let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const v = new T.Vector3(); if (fix) [x0, x1, y0, y1] = fix; else obj.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(c.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } });
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, r = Math.max(x1 - x0, y1 - y0) / 2 * 1.04; Object.assign(c, { left: cx - r, right: cx + r, top: cy + r, bottom: cy - r }); c.updateProjectionMatrix(); return out(s, c, size, size, .9); };
+const bin = f => { const b = new K.Bin(); f(b); return b.build(mat, glow()); };
+const scene = (v, w, h, fill = 1) => { const s = new T.Scene(); s.background = new T.Color(v.night ? 0x4a4a72 : 0xcaa884); lights(s, v.night); const b = new K.Bin(), L = new K.Land(b, 31); v.make(b, L); const g = b.build(mat, glow(v.night)); s.add(g); if (v.night) for (const [x, y, z] of [[3, 1.3, .1], [-1.7, 1.3, 2.2], [.4, .9, .5]]) { const p = new T.PointLight(0xffa84e, 9, 6, 1.7); p.position.set(x, y, z); s.add(p); } const c = new T.PerspectiveCamera(24, w / h, 1, 90), D = v.r / Math.tan(.2094) / Math.min(1.25, w / h) * fill; c.position.set(D * .57, D * .59, D * .57); c.lookAt(0, .5, 0); return out(s, c, w, h, .84); };
+const F = [-.56, .56, -.12, 1.42];
+const buddyShot = (k, o = {}) => shot(K.buddy(k, mat).children[0], { ry: .12, up: .22, fix: F, size: 420, ...o });
+const jobs = {}; const S = 'sprites/', B = ['welpe', 'lumo', 'tuki', 'kiko'];
+for (const k of B) { jobs[S + 'b-' + k] = () => buddyShot(k); for (const o in M.OUTFITS) jobs[S + `o-${k}-${o}`] = () => shot(bin(M.OUTFITS[o][2]), { ry: .12, up: .22, fix: F, size: 420, mask: K.buddy(k, mat).children[0] }); }
+for (const o in M.OUTFITS) jobs[S + 'w-' + o] = () => shot(bin(M.OUTFITS[o][2]), { size: 200, ry: .3 });
+for (const k of M.ANIMAL_KEYS) jobs[S + 'a-' + k] = () => shot(bin(b => M.critter(b, k)), { size: 360, ry: .2, up: .25 });
+for (const c in M.COLORS) { for (const i in M.ITEMS) jobs[S + `i-${i}-${c}`] = () => shot(bin(b => M.ITEMS[i](b, M.COLORS[c])), { size: 240, ry: i === 'auto' ? -.5 : .3 }); jobs[S + 'korb-' + c] = () => shot(bin(b => M.basket(b, M.COLORS[c])), { size: 360, ry: 0, up: .6 }); }
+for (const g in M.GIFTS) jobs[S + 'g-' + g] = () => shot(bin(M.GIFTS[g][1]), { size: 280, ry: .35 });
+for (const i in M.INSTR) jobs[S + 'm-' + i] = () => shot(bin(b => M.INSTR[i](b)), { size: 320, ry: i === 'klavier' ? .4 : .25, up: .7 });
+jobs[S + 'halb'] = () => shot(bin(M.easel), { size: 360, ry: .2 }); jobs[S + 'wuerfel'] = () => shot(bin(b => K.die(b, 0, 0, 0, 1, 0, [5, 3, 1])), { size: 320, ry: -.6, up: .7 });
+for (const h in K.HOUSES) jobs[S + 'h-' + h] = () => shot(bin(b => K.HOUSES[h](b, K.rng(7))), { size: 420, ry: -.5, up: .5 });
+for (const p in PUZZLES) jobs['scenes/p-' + p] = () => scene(PUZZLES[p], 960, 720);
+for (const p in BACKS) jobs['scenes/bg-' + p] = () => scene(BACKS[p], 1200, 1200, .92);
+jobs['icons/icon'] = () => scene(ICON, 512, 512, .95);
+window.jobs = Object.keys(jobs); window.run = k => jobs[k](); window.ready = true;
+</script>

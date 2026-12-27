@@ -1,0 +1,45 @@
+// Alle Klänge entstehen im Gerät (Web Audio). Gesprochen wird mit der deutschen Gerätestimme.
+import { getSave } from '../storage/state';
+let ctx: AudioContext | undefined, music: GainNode, fx: GainNode, timer = 0, calm = false;
+export function unlock() {
+  if (!ctx) {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!AC) return;
+    ctx = new AC(); const lim = ctx.createDynamicsCompressor(); lim.connect(ctx.destination);
+    music = ctx.createGain(); fx = ctx.createGain(); music.connect(lim); fx.connect(lim); applyVolume(); play();
+  }
+  if (ctx.state !== 'running') void ctx.resume();
+}
+export function applyVolume() { if (!ctx) return; const s = getSave().settings; music.gain.setTargetAtTime(s.music * .32, ctx.currentTime, .1); fx.gain.setTargetAtTime(s.sfx * .8, ctx.currentTime, .05); }
+export const setCalm = (c: boolean) => { calm = c; };
+export type Timbre = 'xylophon' | 'klavier' | 'glocken' | 'floete' | 'weich';
+const PART: Record<Timbre, [type: OscillatorType, parts: [number, number][], attack: number, decay: number]> = {
+  xylophon: ['sine', [[1, 1], [3.93, .28], [9.2, .06]], .004, .55], klavier: ['triangle', [[1, .9], [2, .3], [3, .1]], .006, 1.1],
+  glocken: ['sine', [[1, .7], [2.01, .4], [2.76, .3], [5.4, .12]], .004, 2.2], floete: ['sine', [[1, 1], [2, .16], [3, .05]], .07, .75], weich: ['sine', [[1, 1], [2, .12]], .03, 1.6]
+};
+export function note(freq: number, t: Timbre = 'xylophon', vol = .5, at = 0, out?: AudioNode) {
+  if (!ctx) return; const c = ctx, [type, parts, att, dec] = PART[t], t0 = c.currentTime + at, g = c.createGain(); g.connect(out ?? fx);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol * .5, t0 + att); g.gain.exponentialRampToValueAtTime(.0006, t0 + att + dec);
+  for (const [m, a] of parts) { const o = c.createOscillator(), p = c.createGain(); o.type = type; o.frequency.value = freq * m; p.gain.value = a; o.connect(p).connect(g); o.start(t0); o.stop(t0 + att + dec + .05); }
+}
+export function thump(freq = 110, vol = .8, at = 0) { if (!ctx) return; const t0 = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(freq * 1.9, t0); o.frequency.exponentialRampToValueAtTime(freq, t0 + .09); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .38); o.connect(g).connect(fx); o.start(t0); o.stop(t0 + .4); }
+export const hz = (semi: number) => 261.63 * 2 ** (semi / 12);
+export const SCALE = [0, 2, 4, 5, 7, 9, 11, 12];
+export const sfx = {
+  tap: () => note(hz(12), 'xylophon', .28), pick: () => note(hz(7), 'xylophon', .3), drop: () => { note(hz(12), 'xylophon', .4); note(hz(16), 'xylophon', .35, .07); },
+  soft: () => { note(hz(4), 'weich', .3); note(hz(2), 'weich', .25, .12); }, flip: () => note(hz(9), 'floete', .14), hop: (i = 0) => note(hz(SCALE[i % 8]), 'xylophon', .42),
+  win: () => [0, 4, 7, 12, 16].forEach((s, i) => note(hz(s), 'glocken', .3, i * .11)), dice: () => { for (let i = 0; i < 7; i++) thump(170 + (i % 3) * 40, .22, i * .13); }
+};
+// Ruhige, selbst erzeugte Hintergrundmusik auf fünf Tönen
+function play() { let step = 0, last = 7; const penta = [0, 2, 4, 7, 9, 12, 14, 16], bass = [0, -3, -7, -5]; const loop = () => { if (ctx?.state === 'running' && !document.hidden && getSave().settings.music > 0) { const beat = step % 8, bar = Math.floor(step / 8) % 4; if (beat === 0) { note(hz(bass[bar] - 12), 'weich', .5, 0, music); note(hz(bass[bar] - 5), 'weich', .25, .02, music); } if (Math.random() < (calm ? .3 : .55) || beat === 0) { last = Math.max(0, Math.min(7, last + Math.round((Math.random() - .5) * 4))); note(hz(penta[last] - (calm ? 12 : 0)), calm ? 'weich' : 'xylophon', .3, 0, music); } step++; } timer = window.setTimeout(loop, calm ? 520 : 340); }; clearTimeout(timer); loop(); }
+
+let voice: SpeechSynthesisVoice | undefined;
+const findVoice = () => { const v = window.speechSynthesis?.getVoices().filter(v => v.lang.replace('_', '-').startsWith('de')) ?? []; voice = v.find(x => /anna|petra|katja|premium|enhanced|natural/i.test(x.name)) ?? v.find(x => x.localService) ?? v[0]; };
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) { findVoice(); window.speechSynthesis.addEventListener?.('voiceschanged', findVoice); }
+export function say(text: string, queue = false) {
+  const vol = getSave().settings.voice; if (!vol || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  const s = window.speechSynthesis; if (!queue) s.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE'; u.volume = vol; u.rate = .92; u.pitch = 1.08; if (voice) u.voice = voice; s.speak(u);
+}
+export const hush = () => window.speechSynthesis?.cancel();
+const PRAISE = ['Super gemacht!', 'Das hast du toll geschafft!', 'Prima, alles fertig!', 'Wie schön!'];
+export const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
+export const NUM = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'];

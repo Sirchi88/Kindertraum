@@ -1,0 +1,4 @@
+// Fotografiert das Dorf bei Tag und Abend als Ersatzbild für Geräte ohne 3D (nach npm run build).
+import { serve, launch } from './pw.mjs'; const s = await serve(5301), b = await launch();
+await Promise.all(['tag', 'abend'].map(async m => { const p = await b.newPage({ viewport: { width: 1100, height: 1100 }, reducedMotion: 'reduce' }); p.on('pageerror', e => console.log(e.message)); await p.clock.setFixedTime(new Date(2026, 5, 1, m === 'tag' ? 12 : 22)); await p.goto('http://localhost:5301/'); await p.waitForSelector('.world.ok', { timeout: 40000 }); await p.addStyleTag({ content: '.start{display:none!important}' }); await p.waitForTimeout(1500); await p.evaluate(() => dorf.stop()); await p.screenshot({ path: `.tmp/dorf-${m}.png`, timeout: 15000 }); }));
+await b.close(); s.close(); process.exit(0);
