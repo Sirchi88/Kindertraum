@@ -1,6 +1,6 @@
 # Kindertraum – unsere Kuschelwelt
 
-Private Spiel-App für zwei Kinder: ein 3D-Dorf mit sechs Häusern, in dem abends von selbst die Laternen angehen. Läuft im Browser auf Handy und Tablet, ist als App installierbar (PWA) und funktioniert offline. Keine Anmeldung, kein Server, keine Werbung.
+Private Spiel-App für zwei Kinder: ein frei drehbares 3D-Dorf mit sechs Spielhäusern und einem eigenen Haus samt Garten, in dem abends von selbst die Laternen angehen. Läuft im Browser auf Handy und Tablet, ist als App installierbar (PWA) und funktioniert offline. Keine Anmeldung, kein Server, keine Werbung.
 
 ## Befehle
 
@@ -10,6 +10,7 @@ Private Spiel-App für zwei Kinder: ein 3D-Dorf mit sechs Häusern, in dem abend
 | `npm run build` | Fertige App nach `dist/` |
 | `npm test` | Tests der Spiellogik |
 | `npm run e2e` | Spielt nach dem Build jedes Spiel im echten Browser durch (`-- memory\|puzzle` = nur diese, `QUER=1` = Querformat) |
+| `npm run single` | Packt alles in eine einzige HTML-Datei (`.tmp/kindertraum.html`) zum Anschauen |
 | `npm run render` | Rendert alle Spielgrafiken aus den 3D-Modellen (`-- 'a-'` = nur Tiere) |
 
 `npm run e2e` und `npm run render` brauchen Playwright mit Chromium.
@@ -19,6 +20,8 @@ Private Spiel-App für zwei Kinder: ein 3D-Dorf mit sechs Häusern, in dem abend
 - `src/engine/registry.ts`: Verzeichnis aller Spiele. **Neues Spiel = ein Eintrag hier + eine Datei unter `src/games/`.**
 - `src/engine/`: Schwierigkeit, Laternenabend, Belohnungen, Ton
 - `src/world3d/kit.js`: Baukasten für Gelände, Häuser und Begleiter. `models.js`: Tiere, Gegenstände, Geschenke, Kleidung. `village.ts`: das Dorf
+- `src/world3d/kid.js`, `look.ts`: die Kinderfigur und alles, was man an ihr wählen kann. `furniture.js`, `home.ts`: Möbel und das eigene Haus. `props.js`, `props2.js`: Requisiten der Spiele
+- `src/components/Place.tsx`: gemeinsames Gerüst für Spiele, in denen etwas an seinen Platz gezogen wird. `Decorate.tsx`: Einrichten in 3D
 - `src/storage/`: Spielstände in IndexedDB, je Kind getrennt
 - `src/parents/`: Elternbereich hinter einer Rechenaufgabe
 - `vorschlaege/`: die sechs Entwürfe, aus denen Nr. 1 gewählt wurde
@@ -34,15 +37,15 @@ Private Spiel-App für zwei Kinder: ein 3D-Dorf mit sechs Häusern, in dem abend
 
 ## Stand
 
-24 von 48 Spielen sind fertig, vier in jedem Haus:
+Alle 48 Spiele sind fertig, acht in jedem Haus:
 
 | Haus | Spiele |
 |---|---|
-| Kuschelhaus | Kuscheltier anziehen, Guten Morgen, Tischlein deck dich, Kuscheltierarzt |
-| Kreativatelier | Halbe Bilder, Ausmalbilder, Punkte verbinden, Kreativwerkstatt |
-| Zauberwald | Tier-Memory, Schattenjäger, Tier-Puzzle, Versteckte Tiere |
-| Zahlenland | Zähle die Tiere, Würfel-Abenteuer, Füttere die Tiere, Zahlen schreiben |
-| Abenteuerhof | Farben sortieren, Größenmeister, Formenwelt, Tierfütterung |
-| Klangwelt | Tierstimmen, Instrumente entdecken, Melodie merken, Klangmemory |
+| Kuschelhaus | Kuscheltier anziehen, Guten Morgen, Kinderzimmer gestalten, Was gehört zusammen?, Tischlein deck dich, Kuscheltierarzt, Einkaufsladen, Mein Kuschelhaus |
+| Kreativatelier | Halbe Bilder, Ausmalbilder, Punkte verbinden, Zeichne das nach, Muster malen, Was fehlt?, Kreativwerkstatt, Stickerwelt |
+| Zauberwald | Tier-Memory, Schattenjäger, Tier-Puzzle, Was hat sich verändert?, Wer gehört nicht dazu?, Reihenfolge merken, Versteckte Tiere, Musterdetektiv |
+| Zahlenland | Zähle die Tiere, Zahlen zuordnen, Mehr oder weniger, Würfel-Abenteuer, Zahlenreihe, Füttere die Tiere, Zahlen schreiben, Kleine Rechenwelt |
+| Abenteuerhof | Farben sortieren, Größenmeister, Formenwelt, Obst und Gemüse, Tierfütterung, Erntezeit, Wetterexperte, Bauernhof-Manager |
+| Klangwelt | Geräuschedetektiv, Tierstimmen, Rhythmusklatschen, Instrumente entdecken, Melodie merken, Klangmemory, Meine Band, Musikgeschichte |
 
-`src/components/Place.tsx` ist das gemeinsame Gerüst für alle Spiele, in denen etwas an seinen Platz gezogen wird. Requisiten stehen in `src/world3d/props.js`. Als Nächstes: die übrigen 24.
+Dazu kommen die selbst gestalteten Kinderfiguren, das eigene Haus mit Garten und der Startbildschirm. Auf echten Geräten noch nicht geprüft: Bildrate, Klang und die deutsche Vorlesestimme.

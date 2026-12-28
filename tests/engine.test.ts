@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { TRACES } from '../src/games/creative/traces';
 import { adapt, freshSkill } from '../src/engine/difficulty';
 import { eveningStart, isEvening, sunset } from '../src/engine/evening';
 import { GIFTS } from '../src/world3d/models.js';
@@ -43,4 +44,10 @@ describe('Spiele', () => {
   it('alle Ziffern, Futter, Formen und Tierstimmen sind vollständig', () => { for (let i = 0; i < 10; i++) expect(STROKES[i].length).toBeGreaterThan(0); for (const [a, [f]] of Object.entries(MENU)) { expect(ANIMALS).toContain(a); expect(existsSync(`public/sprites/p-${f}.webp`), f).toBe(true); } for (const s of Object.keys(SHAPE_NAMES)) expect(existsSync(`public/sprites/f-${s}.webp`), s).toBe(true); for (const a of [...Object.keys(SOUND), ...ANIMALS]) expect(CRIES[a], a).toBeDefined(); });
   it('das Raster passt immer in die Fläche', () => { for (let n = 1; n < 13; n++) { const { cols, size } = fitGrid(n, 370, 300); expect(cols * size).toBeLessThanOrEqual(370); expect(Math.ceil(n / cols) * size).toBeLessThanOrEqual(300); } });
   it('es gibt genug Motive für jede Stufe', () => { expect(MOTIFS.filter(m => m.min === 1).length).toBeGreaterThanOrEqual(5); });
+});
+
+describe('Alle 48 Spiele', () => {
+  it('Nummern 1 bis 48 lückenlos, acht je Haus, jedes hat eine eigene Mechanik oder Szene', () => { expect(GAMES.map(g => g.no)).toEqual([...Array(48)].map((_, i) => i + 1)); for (const h of Object.keys(HOUSE_INFO)) expect(GAMES.filter(g => g.house === h).length).toBe(8); expect(GAMES.filter(g => !g.view).map(g => g.id)).toEqual(['meinhaus']); expect(new Set(GAMES.map(g => g.id)).size).toBe(48); });
+  it('jedes im Quelltext genannte Bild ist vorhanden', () => { const dir = 'src/games', miss: string[] = []; for (const f of readdirSync(dir, { recursive: true }) as string[]) { if (!/tsx?$/.test(f)) continue; for (const m of readFileSync(`${dir}/${f}`, 'utf8').matchAll(/'((?:[aghkmpwz]|korb)-[a-z]+|i-[a-z]+-(?:rot|gelb|blau|gruen))'/g)) if (!existsSync(`public/sprites/${m[1]}.webp`) && !existsSync(`public/scenes/${m[1]}.webp`)) miss.push(f + ': ' + m[1]); } expect(miss).toEqual([]); });
+  it('jede Zeichenvorlage-Stufe hat genug Auswahl', () => { for (let l = 1; l <= 5; l++) expect(TRACES.filter(t => t.min <= l).length).toBeGreaterThanOrEqual(2); });
 });
