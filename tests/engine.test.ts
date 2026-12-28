@@ -11,6 +11,13 @@ import { edges, GRID } from '../src/games/forest/puzzleLogic';
 import { snake, specials, STONES, target } from '../src/games/numbers/diceLogic';
 import { ANIMALS } from '../src/games/names';
 import { MOTIFS } from '../src/games/creative/motifs';
+import { DOTS, dotsFor } from '../src/games/creative/dots';
+import { STROKES } from '../src/games/numbers/digits';
+import { MENU } from '../src/games/farm/FeedMatch';
+import { SHAPE_NAMES } from '../src/games/farm/Shapes';
+import { SOUND } from '../src/games/music/AnimalVoices';
+import { CRIES } from '../src/engine/audio';
+import { fitGrid } from '../src/components/ui';
 describe('Schwierigkeit', () => {
   it('steigt nach zwei leichten Runden und bleibt in der Spanne', () => { let s = freshSkill('leicht'); for (let i = 0; i < 20; i++) s = adapt(s, 0, 'leicht'); expect(s.level).toBe(3); expect(s.played).toBe(20); });
   it('sinkt sanft nach zwei schweren Runden', () => { let s = freshSkill('mittel'); s = adapt(s, 9, 'mittel'); expect(s.level).toBe(3); s = adapt(s, 9, 'mittel'); expect(s.level).toBe(2); });
@@ -27,5 +34,9 @@ describe('Spiele', () => {
   it('Memory hat immer genau Paare und passt in den Bildschirm', () => { for (let l = 1; l <= 5; l++) { const d = deal(l, ANIMALS); expect(d.length).toBe(PAIRS[l - 1] * 2); for (const c of d) expect(d.filter(x => x.kind === c.kind).length).toBe(2); const { cols, size } = columns(d.length, 370, 600); expect(cols * size + (cols - 1) * 12).toBeLessThanOrEqual(370); expect(size).toBeGreaterThan(60); } });
   it('Puzzlekanten passen zusammen', () => { for (const [c, r] of GRID) { const e = edges(c, r); e.forEach((k, i) => { if (i % c < c - 1) expect(k[1] + e[i + 1][3]).toBe(0); if (i + c < c * r) expect(k[2] + e[i + c][0]).toBe(0); }); } });
   it('Würfelweg geht nie zurück und endet im Ziel', () => { expect(target(7, 6, 9)).toBe(8); for (let l = 1; l <= 5; l++) for (const k of Object.keys(specials(l))) expect(+k).toBeLessThan(STONES[l - 1] - 1); expect(snake(20, .5).pts.length).toBeGreaterThan(snake(20, 2).pts.length); });
+  it('jedes Haus hat mindestens vier Spiele, jede Nummer gibt es nur einmal', () => { for (const h of Object.keys(HOUSE_INFO)) expect(GAMES.filter(g => g.house === h).length, h).toBeGreaterThanOrEqual(4); expect(new Set(GAMES.map(g => g.no)).size).toBe(GAMES.length); });
+  it('Punktebilder: jede Stufe hat zwei, kein Punkt liegt zu nah am nächsten', () => { for (let l = 1; l <= 5; l++) expect(dotsFor(l).length, `Stufe ${l}`).toBeGreaterThanOrEqual(2); for (const d of DOTS) d.pts.forEach((p, i) => { expect(d.pts.length).toBeLessThanOrEqual(16); d.pts.forEach((q, j) => { if (j > i) expect(Math.hypot(p[0] - q[0], p[1] - q[1]), d.name).toBeGreaterThan(7.6); }); }); });
+  it('alle Ziffern, Futter, Formen und Tierstimmen sind vollständig', () => { for (let i = 0; i < 10; i++) expect(STROKES[i].length).toBeGreaterThan(0); for (const [a, [f]] of Object.entries(MENU)) { expect(ANIMALS).toContain(a); expect(existsSync(`public/sprites/p-${f}.webp`), f).toBe(true); } for (const s of Object.keys(SHAPE_NAMES)) expect(existsSync(`public/sprites/f-${s}.webp`), s).toBe(true); for (const a of [...Object.keys(SOUND), ...ANIMALS]) expect(CRIES[a], a).toBeDefined(); });
+  it('das Raster passt immer in die Fläche', () => { for (let n = 1; n < 13; n++) { const { cols, size } = fitGrid(n, 370, 300); expect(cols * size).toBeLessThanOrEqual(370); expect(Math.ceil(n / cols) * size).toBeLessThanOrEqual(300); } });
   it('es gibt genug Motive für jede Stufe', () => { expect(MOTIFS.filter(m => m.min === 1).length).toBeGreaterThanOrEqual(5); });
 });

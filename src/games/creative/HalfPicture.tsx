@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameProps } from '../../engine/registry';
 import { say, sfx } from '../../engine/audio';
 import { setProfile } from '../../storage/state';
-import { css, Icon, Round, shuffle, useSize, useTimers } from '../../components/ui';
-import { COL, MOTIFS } from './motifs';
+import { Icon, Round, shuffle, useSize, useTimers } from '../../components/ui';
+import { MOTIFS } from './motifs';
+import { Palette } from './Palette';
 type Op = { t: 's'; c: string; w: number; e: boolean; p: [number, number][] } | { t: 'f'; i: number; c: string };
-const NAMES: Record<string, string> = { rot: 'Rot', orange: 'Orange', gelb: 'Gelb', gruen: 'Grün', dunkelgruen: 'Dunkelgrün', blau: 'Blau', lila: 'Lila', rosa: 'Rosa', braun: 'Braun', beige: 'Beige', dunkel: 'Dunkelbraun', weiss: 'Weiß' }, WIDTHS = [12, 26, 52], INK = '#5a3a2a', LINE = 7;
+const WIDTHS = [12, 26, 52], INK = '#5a3a2a', LINE = 7;
 const stroke = (x: CanvasRenderingContext2D, o: Op & { t: 's' }, from = 0) => { // weiche Linie durch die Mittelpunkte
   x.globalCompositeOperation = o.e ? 'destination-out' : 'source-over'; x.strokeStyle = x.fillStyle = o.c; x.lineWidth = o.w; x.lineCap = x.lineJoin = 'round'; const p = o.p;
   if (p.length === 1) { x.beginPath(); x.arc(p[0][0], p[0][1], o.w / 2, 0, 7); x.fill(); return; } const m = (i: number): [number, number] => [(p[i][0] + p[i - 1][0]) / 2, (p[i][1] + p[i - 1][1]) / 2];
@@ -40,7 +41,7 @@ export default function HalfPicture({ level, onDone, profile, progress }: GamePr
       <svg viewBox="0 0 800 800" className="over" strokeLinejoin="round" strokeLinecap="round"><g transform="translate(400 0) scale(-1 1)">{motif.shapes.map((q, i) => <path key={i} d={q.d} fill={q.line ? 'none' : q.f} stroke={q.line ? q.f : INK} strokeWidth={q.line ? 11 : LINE} />)}</g>
         {show && <g transform="translate(400 0)" opacity={peek ? .55 : guide.o}>{motif.shapes.map((q, i) => <path key={i} d={q.d} fill="none" stroke="#a5866c" strokeWidth={6} strokeDasharray={peek ? '10 14' : guide.dash} />)}</g>}<path d="M400 20V780" stroke="#cbb08e" strokeWidth="4" strokeDasharray="2 14" /></svg></>}
   </div></div>
-    {!done && <div className="kit"><div className="colors">{Object.entries(COL).map(([k, c]) => <button type="button" key={k} data-col={k} aria-label={NAMES[k]} aria-pressed={color === c && tool !== 'rubber'} style={css({ '--c': c })} onClick={() => { sfx.pick(); setColor(c); if (tool === 'rubber') setTool('pen'); }} />)}</div>
+    {!done && <div className="kit"><Palette color={tool === 'rubber' ? '' : color} pick={c => { setColor(c); if (tool === 'rubber') setTool('pen'); }} />
       <div className="tools"><Round icon="pen" label="Stift" on={tool === 'pen'} onClick={() => setTool('pen')} />{level <= 3 && <Round icon="bucket" label="Farbeimer" on={tool === 'bucket'} onClick={() => setTool('bucket')} />}<Round icon="rubber" label="Radierer" on={tool === 'rubber'} onClick={() => setTool('rubber')} />
         <span className="widths">{WIDTHS.map((v, i) => <button type="button" key={v} aria-label={['Dünn', 'Mittel', 'Dick'][i]} aria-pressed={w === i} onClick={() => { sfx.tap(); setW(i); }}><i style={{ width: 10 + i * 9, height: 10 + i * 9, background: color }} /></button>)}</span>
         {level > 3 && <Round icon="eye" label="Hilfe zeigen" on={peek} onClick={() => { setPeek(true); later(() => setPeek(false), 4000); }} />}<Round icon="undo" label="Zurücknehmen" disabled={!ops.length} onClick={() => setOps(o => o.slice(0, -1))} /><Round icon="trash" label="Neu anfangen" disabled={!ops.length} onClick={() => setOps([])} /><button type="button" className="big done" onClick={finish}><Icon n="check" />Fertig</button></div></div>}

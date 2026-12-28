@@ -29,6 +29,24 @@ export const sfx = {
   soft: () => { note(hz(4), 'weich', .3); note(hz(2), 'weich', .25, .12); }, flip: () => note(hz(9), 'floete', .14), hop: (i = 0) => note(hz(SCALE[i % 8]), 'xylophon', .42),
   win: () => [0, 4, 7, 12, 16].forEach((s, i) => note(hz(s), 'glocken', .3, i * .11)), dice: () => { for (let i = 0; i < 7; i++) thump(170 + (i % 3) * 40, .22, i * .13); }
 };
+// Tierstimmen: Sägezahn durch zwei Klangfilter, die Tonhöhe folgt den angegebenen Punkten. Rauschen für Grunzen und Fauchen.
+type Cry = { d: number; f: number[]; v: [number, number]; t?: OscillatorType; trem?: number; noise?: number; at?: number; vol?: number };
+export const CRIES: Record<string, Cry[]> = {
+  schaf: [{ d: 1, f: [330, 370, 350, 320], v: [800, 1500], trem: 9 }], kuh: [{ d: 1.5, f: [120, 165, 170, 130, 105], v: [330, 850] }], huhn: [0, .2, .4, .62].map((at, i) => ({ d: i === 3 ? .42 : .11, f: i === 3 ? [620, 980, 720] : [560, 480], v: [1100, 2300] as [number, number], at })),
+  ente: [0, .28, .56].map(at => ({ d: .2, f: [300, 270, 235], v: [1150, 2100] as [number, number], at, noise: .12 })), schwein: [0, .3, .6].map(at => ({ d: .22, f: [95, 135, 85], v: [500, 1250] as [number, number], noise: .8, at, trem: 26 })), katze: [{ d: .95, f: [480, 760, 720, 520, 400], v: [950, 2300] }],
+  frosch: [0, .42].map(at => ({ d: .3, f: [150, 175, 215], v: [650, 1500] as [number, number], trem: 32, at })), eule: [{ d: .28, f: [390, 400], v: [400, 800], t: 'sine', vol: 2 }, { d: .8, f: [400, 410, 340], v: [400, 800], t: 'sine', at: .48, vol: 2 }], baer: [{ d: 1.3, f: [85, 110, 95, 62], v: [320, 700], noise: .45, trem: 18 }],
+  hase: [0, .15].map(at => ({ d: .09, f: [900, 1200], v: [1400, 2800] as [number, number], t: 'sine', at })), fuchs: [0, .32].map(at => ({ d: .2, f: [520, 820, 460], v: [1000, 1900] as [number, number], noise: .3, at })), igel: [0, .2, .38, .6].map(at => ({ d: .12, f: [220, 200], v: [1800, 3200] as [number, number], noise: 1.2, vol: .7, at }))
+};
+let hiss: AudioBuffer | undefined;
+export function cry(kind: string): number {
+  const list = CRIES[kind] ?? []; if (!ctx) return 1; const c = ctx; let end = 0;
+  for (const q of list) { const t0 = c.currentTime + (q.at ?? 0) + .02, out = c.createGain(), vol = (q.vol ?? 1) * .9; end = Math.max(end, (q.at ?? 0) + q.d); out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(vol, t0 + Math.min(.05, q.d / 4)); out.gain.setValueAtTime(vol, t0 + q.d * .7); out.gain.linearRampToValueAtTime(0, t0 + q.d);
+    let tail: AudioNode = out; if (q.trem) { const g = c.createGain(), l = c.createOscillator(), a = c.createGain(); g.gain.value = .65; a.gain.value = .35; l.frequency.value = q.trem; l.connect(a).connect(g.gain); l.start(t0); l.stop(t0 + q.d); out.connect(g); tail = g; } tail.connect(fx);
+    const o = c.createOscillator(); o.type = q.t ?? 'sawtooth'; o.frequency.setValueCurveAtTime(Float32Array.from(q.f), t0, q.d); o.start(t0); o.stop(t0 + q.d); const src: AudioNode[] = [o];
+    if (q.noise) { if (!hiss) { hiss = c.createBuffer(1, c.sampleRate, c.sampleRate); const h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1; } const n = c.createBufferSource(), g = c.createGain(); n.buffer = hiss; n.loop = true; g.gain.value = q.noise; n.connect(g); n.start(t0); n.stop(t0 + q.d); src.push(g); }
+    q.v.forEach((f, i) => { const b = c.createBiquadFilter(), g = c.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 3.5; g.gain.value = i ? .45 : .9; src.forEach(x => x.connect(b)); b.connect(g).connect(out); }); }
+  return end;
+}
 // Ruhige, selbst erzeugte Hintergrundmusik auf fünf Tönen
 function play() { let step = 0, last = 7; const penta = [0, 2, 4, 7, 9, 12, 14, 16], bass = [0, -3, -7, -5]; const loop = () => { if (ctx?.state === 'running' && !document.hidden && getSave().settings.music > 0) { const beat = step % 8, bar = Math.floor(step / 8) % 4; if (beat === 0) { note(hz(bass[bar] - 12), 'weich', .5, 0, music); note(hz(bass[bar] - 5), 'weich', .25, .02, music); } if (Math.random() < (calm ? .3 : .55) || beat === 0) { last = Math.max(0, Math.min(7, last + Math.round((Math.random() - .5) * 4))); note(hz(penta[last] - (calm ? 12 : 0)), calm ? 'weich' : 'xylophon', .3, 0, music); } step++; } timer = window.setTimeout(loop, calm ? 520 : 340); }; clearTimeout(timer); loop(); }
 

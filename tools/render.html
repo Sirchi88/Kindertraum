@@ -2,6 +2,7 @@
 import * as T from 'three';
 import * as K from '/src/world3d/kit.js';
 import * as M from '/src/world3d/models.js';
+import { PROPS, SHAPES, shape3d } from '/src/world3d/props.js';
 import { PUZZLES, BACKS, ICON } from '/src/world3d/scenes.js';
 const gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = .98;
 const mat = K.paint(), glow = n => new T.MeshBasicMaterial({ color: n ? 0xffc766 : 0xffd98a });
@@ -10,7 +11,7 @@ const out = (s, c, w, h, q) => { gl.setSize(w * 2, h * 2, false); gl.render(s, c
 // Einzelbild, automatisch eingepasst (box = fester Ausschnitt, damit Kleidung exakt passt)
 const shot = (obj, { size = 320, ry = .35, up = .42, fix, mask } = {}) => { const s = new T.Scene(); lights(s, false, 3); obj.rotation.y = ry; s.add(obj); if (mask) { mask.rotation.y = ry; mask.traverse(o => { if (o.isMesh) { o.material = new T.MeshBasicMaterial({ colorWrite: false }); o.renderOrder = -1; } }); s.add(mask); } s.updateMatrixWorld(true);
   const c = new T.OrthographicCamera(-1, 1, 1, -1, .1, 50), dir = new T.Vector3(0, up, 1).normalize(); c.position.copy(dir.multiplyScalar(12)); c.lookAt(0, 0, 0); c.updateMatrixWorld();
-  let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const v = new T.Vector3(); if (fix) [x0, x1, y0, y1] = fix; else obj.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(c.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } });
+  let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const v = new T.Vector3(); if (fix) [x0, x1, y0, y1] = fix; else obj.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(c.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } });
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, r = Math.max(x1 - x0, y1 - y0) / 2 * 1.04; Object.assign(c, { left: cx - r, right: cx + r, top: cy + r, bottom: cy - r }); c.updateProjectionMatrix(); return out(s, c, size, size, .9); };
 const bin = f => { const b = new K.Bin(); f(b); return b.build(mat, glow()); };
 const scene = (v, w, h, fill = 1) => { const s = new T.Scene(); s.background = new T.Color(v.night ? 0x4a4a72 : 0xcaa884); lights(s, v.night); const b = new K.Bin(), L = new K.Land(b, 31); v.make(b, L); const g = b.build(mat, glow(v.night)); s.add(g); if (v.night) for (const [x, y, z] of [[3, 1.3, .1], [-1.7, 1.3, 2.2], [.4, .9, .5]]) { const p = new T.PointLight(0xffa84e, 9, 6, 1.7); p.position.set(x, y, z); s.add(p); } const c = new T.PerspectiveCamera(24, w / h, 1, 90), D = v.r / Math.tan(.2094) / Math.min(1.25, w / h) * fill; c.position.set(D * .57, D * .59, D * .57); c.lookAt(0, .5, 0); return out(s, c, w, h, .84); };
@@ -28,5 +29,9 @@ for (const h in K.HOUSES) jobs[S + 'h-' + h] = () => shot(bin(b => K.HOUSES[h](b
 for (const p in PUZZLES) jobs['scenes/p-' + p] = () => scene(PUZZLES[p], 960, 720);
 for (const p in BACKS) jobs['scenes/bg-' + p] = () => scene(BACKS[p], 1200, 1200, .92);
 jobs['icons/icon'] = () => scene(ICON, 512, 512, .95);
+const FLAT = ['teller', 'gabel', 'loeffel', 'suppe', 'kuchen', 'korn'];
+for (const k in PROPS) jobs[S + 'p-' + k] = () => shot(bin(PROPS[k]), { size: 320, ry: ['gabel', 'loeffel', 'pflaster', 'thermometer', 'wecker', 'stethoskop', 'zahnbuerste'].includes(k) ? 0 : .3, up: FLAT.includes(k) ? 1.5 : .4 });
+for (const k in SHAPES) jobs[S + 'f-' + k] = () => shot(bin(b => shape3d(b, k)), { size: 300, ry: 0, up: 0, fix: [-.52, .52, -.52, .52] });
+for (const k of B) jobs[S + 'b-' + k + '-schlaf'] = () => { const p = K.buddy(k, mat); p.userData.eyes.scale.y = .1; p.userData.eyes.position.y = .18; return shot(p.children[0], { ry: .12, up: .22, fix: F, size: 420 }); };
 window.jobs = Object.keys(jobs); window.run = k => jobs[k](); window.ready = true;
 </script>

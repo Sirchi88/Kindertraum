@@ -34,4 +34,15 @@ Private Spiel-App für zwei Kinder: ein 3D-Dorf mit sechs Häusern, in dem abend
 
 ## Stand
 
-Fertig (8 von 48): Kuscheltier anziehen, Halbe Bilder, Tier-Memory, Tier-Puzzle, Zähle die Tiere, Würfel-Abenteuer, Farben sortieren, Instrumente entdecken. Als Nächstes: Ausbau auf 24.
+24 von 48 Spielen sind fertig, vier in jedem Haus:
+
+| Haus | Spiele |
+|---|---|
+| Kuschelhaus | Kuscheltier anziehen, Guten Morgen, Tischlein deck dich, Kuscheltierarzt |
+| Kreativatelier | Halbe Bilder, Ausmalbilder, Punkte verbinden, Kreativwerkstatt |
+| Zauberwald | Tier-Memory, Schattenjäger, Tier-Puzzle, Versteckte Tiere |
+| Zahlenland | Zähle die Tiere, Würfel-Abenteuer, Füttere die Tiere, Zahlen schreiben |
+| Abenteuerhof | Farben sortieren, Größenmeister, Formenwelt, Tierfütterung |
+| Klangwelt | Tierstimmen, Instrumente entdecken, Melodie merken, Klangmemory |
+
+`src/components/Place.tsx` ist das gemeinsame Gerüst für alle Spiele, in denen etwas an seinen Platz gezogen wird. Requisiten stehen in `src/world3d/props.js`. Als Nächstes: die übrigen 24.

@@ -1,0 +1,19 @@
+import { useEffect, useRef, useState } from 'react';
+import type { GameProps } from '../../engine/registry';
+import { NUM, say, sfx } from '../../engine/audio';
+import { shuffle, useSize, useTimers } from '../../components/ui';
+import { dotsFor } from './dots';
+const WORDS = [...NUM, 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn'], ROUNDS = 2;
+export default function ConnectDots({ level, onDone, progress }: GameProps) {
+  const [list] = useState(() => shuffle(dotsFor(level)).slice(0, ROUNDS)), [r, setR] = useState(0), [n, setN] = useState(0), [to, setTo] = useState<[number, number]>(), [hint, setHint] = useState(false), [ref, s] = useSize<HTMLDivElement>(), svg = useRef<SVGSVGElement>(null), at = useRef(0), miss = useRef(0), idle = useRef(0), later = useTimers(), d = list[r], N = d.pts.length, closed = n > N, size = Math.floor(Math.min(s.w, s.h));
+  const nudge = () => { clearTimeout(idle.current); setHint(false); idle.current = window.setTimeout(() => setHint(true), 5000); }; useEffect(() => { nudge(); return () => clearTimeout(idle.current); }, [r]);
+  const total = list.reduce((a, x) => a + x.pts.length + 1, 0), before = list.slice(0, r).reduce((a, x) => a + x.pts.length + 1, 0);
+  const pos = (e: React.PointerEvent): [number, number] => { const b = svg.current!.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 100, (e.clientY - b.top) / b.height * 100]; };
+  const reach = (p: [number, number], fresh: boolean) => { let k = at.current; if (k > N) return; const near = (i: number) => Math.hypot(d.pts[i % N][0] - p[0], d.pts[i % N][1] - p[1]) < 7.5; if (!near(k)) { if (fresh && k < N) { const other = d.pts.findIndex((_, i) => near(i)); if (other > k) { miss.current++; sfx.soft(); say(`Das ist die ${WORDS[other + 1]}. Suche die ${WORDS[k + 1]}.`); } } return; }
+    at.current = ++k; setN(k); nudge(); sfx.hop((k - 1) % 8); progress(before + k, total); if (k <= N) { if (k < N || level < 3) say(k <= N ? WORDS[k] : ''); if (k === N) later(() => { if (at.current === N) say('Und zurück zur Eins!'); }, 900); return; }
+    setTo(undefined); clearTimeout(idle.current); setHint(false); sfx.win(); later(() => say(`Schau mal, ${d.name}!`), 400); later(() => { if (r + 1 === list.length) onDone({ mistakes: Math.max(0, miss.current - 1) }); else { at.current = 0; setN(0); setR(r + 1); say('Und noch ein Bild. Fang wieder bei der Eins an.'); } }, 3600); };
+  const line = d.pts.slice(0, Math.min(n, N)).concat(closed ? [d.pts[0]] : []).map(p => p.join()).join(' '), shape = d.pts.map(p => p.join()).join(' ');
+  return <div className="fill center dots" ref={ref}><div className="paper" style={{ width: size, height: size }}><svg ref={svg} viewBox="0 0 100 100" data-n={n} style={{ touchAction: 'none' }} onPointerDown={e => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* schon losgelassen */ } const p = pos(e); reach(p, true); if (at.current && at.current <= N) setTo(p); }} onPointerMove={e => { if (!e.buttons && e.pointerType === 'mouse') return; const p = pos(e); if (at.current <= N) { setTo(p); reach(p, false); } }} onPointerUp={() => setTo(undefined)} onPointerCancel={() => setTo(undefined)}>
+    {closed && <g className="reveal"><polygon points={shape} fill={d.col} />{d.more.map(([p, c], i) => <path key={i} d={p} fill={c} />)}</g>}<polyline points={line} className="ink" />{to && n > 0 && n <= N && <line x1={d.pts[n - 1][0]} y1={d.pts[n - 1][1]} x2={to[0]} y2={to[1]} className="ink soft" />}
+    {!closed && d.pts.map(([x, y], i) => { const next = i === n % N && (n < N || i === 0), up = y < 50 ? -1 : 1, dx = x < 50 ? -1 : 1; return <g key={i} className={`dot ${i < n ? 'on' : ''} ${next ? 'next' : ''} ${next && (hint || level === 1) ? 'call' : ''}`} data-dot={i}><circle cx={x} cy={y} r={3.2} /><text x={Math.min(95, Math.max(5, x + dx * 5))} y={Math.min(97, Math.max(7, y + up * 4 + 2.5))}>{i + 1}</text></g>; })}</svg></div></div>;
+}

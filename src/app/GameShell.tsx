@@ -13,7 +13,7 @@ export function GameShell({ game, profile, onBack, onGarden }: { game: GameDef; 
   return <main className="game" style={{ backgroundImage: `url(${sceneUrl('bg-' + game.back)})` }}>
     <header><Round icon="back" label="Zurück" onClick={onBack} /><h1>{game.name}</h1>{pr[1] > 1 && <span className="meter" role="progressbar" aria-valuenow={pr[0]} aria-valuemax={pr[1]}><i style={{ width: `${pr[0] / pr[1] * 100}%` }} /></span>}<Round icon="voice" label="Anleitung anhören" onClick={() => say(game.intro)} /></header>
     <Guard onBack={onBack}><Suspense fallback={<div className="note"><span className="hopper"><Helper profile={profile} /></span></div>}><section className="field"><View key={round} profile={profile} level={level} progress={(a, b) => setPr([a, b])} onDone={({ mistakes }) => { recordRound(profile.id, game.id, mistakes); setParty(true); }} /></section></Suspense></Guard>
-    {!['anziehen', 'halbebilder', 'wuerfel'].includes(game.id) && <Helper profile={profile} i={round % 2 as 0 | 1} className="corner" />}
+    {['memory', 'puzzle', 'zaehlen', 'farben', 'instrumente'].includes(game.id) && <Helper profile={profile} i={round % 2 as 0 | 1} className="corner" />}
     {party && <Party profile={profile} onAgain={() => { setParty(false); setPr([0, 0]); setRound(r => r + 1); }} onBack={onBack} onGarden={onGarden} />}
   </main>;
 }
