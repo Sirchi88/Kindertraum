@@ -20,6 +20,7 @@ import { MENU } from '../src/games/farm/FeedMatch';
 import { SHAPE_NAMES } from '../src/games/farm/Shapes';
 import { SOUND } from '../src/games/music/AnimalVoices';
 import { CRIES } from '../src/engine/audio';
+import { STORIES } from '../src/games/grand/stories';
 import { fitGrid } from '../src/components/ui';
 describe('Schwierigkeit', () => {
   it('steigt nach zwei leichten Runden und bleibt in der Spanne', () => { let s = freshSkill('leicht'); for (let i = 0; i < 20; i++) s = adapt(s, 0, 'leicht'); expect(s.level).toBe(3); expect(s.played).toBe(20); });
@@ -46,8 +47,9 @@ describe('Spiele', () => {
   it('es gibt genug Motive für jede Stufe', () => { expect(MOTIFS.filter(m => m.min === 1).length).toBeGreaterThanOrEqual(5); });
 });
 
-describe('Alle 48 Spiele', () => {
-  it('Nummern 1 bis 48 lückenlos, acht je Haus, jedes hat eine eigene Mechanik oder Szene', () => { expect(GAMES.map(g => g.no)).toEqual([...Array(48)].map((_, i) => i + 1)); for (const h of Object.keys(HOUSE_INFO)) expect(GAMES.filter(g => g.house === h).length).toBe(8); expect(GAMES.filter(g => !g.view).map(g => g.id)).toEqual(['meinhaus']); expect(new Set(GAMES.map(g => g.id)).size).toBe(48); });
-  it('jedes im Quelltext genannte Bild ist vorhanden', () => { const dir = 'src/games', miss: string[] = []; for (const f of readdirSync(dir, { recursive: true }) as string[]) { if (!/tsx?$/.test(f)) continue; for (const m of readFileSync(`${dir}/${f}`, 'utf8').matchAll(/'((?:[aghkmpwz]|korb)-[a-z]+|i-[a-z]+-(?:rot|gelb|blau|gruen))'/g)) if (!existsSync(`public/sprites/${m[1]}.webp`) && !existsSync(`public/scenes/${m[1]}.webp`)) miss.push(f + ': ' + m[1]); } expect(miss).toEqual([]); });
+describe('Alle 56 Spiele', () => {
+  it('Nummern 1 bis 56 lückenlos, acht je Dorfhaus, vier bei den Großeltern, jedes hat eine eigene Mechanik oder Szene', () => { expect(GAMES.map(g => g.no)).toEqual([...Array(56)].map((_, i) => i + 1)); for (const h of Object.keys(HOUSE_INFO)) expect(GAMES.filter(g => g.house === h).length, h).toBe(h === 'pommes' || h === 'lippenstift' ? 4 : 8); expect(GAMES.filter(g => !g.view).map(g => g.id)).toEqual(['meinhaus']); expect(new Set(GAMES.map(g => g.id)).size).toBe(56); });
+  it('jedes im Quelltext genannte Bild ist vorhanden', () => { const dir = 'src/games', miss: string[] = []; for (const f of readdirSync(dir, { recursive: true }) as string[]) { if (!/tsx?$/.test(f)) continue; for (const m of readFileSync(`${dir}/${f}`, 'utf8').matchAll(/'((?:[aghkmpqwz]|korb)-[a-z]+|e-[a-z]+-[a-z]+|i-[a-z]+-(?:rot|gelb|blau|gruen))'/g)) if (!existsSync(`public/sprites/${m[1]}.webp`) && !existsSync(`public/scenes/${m[1]}.webp`)) miss.push(f + ': ' + m[1]); } expect(miss).toEqual([]); });
   it('jede Zeichenvorlage-Stufe hat genug Auswahl', () => { for (let l = 1; l <= 5; l++) expect(TRACES.filter(t => t.min <= l).length).toBeGreaterThanOrEqual(2); });
+  it('jede Geschichte hat fünf vollständige Seiten, und die richtige Antwort kommt darin vor', () => { for (const s of STORIES) { expect(s.pages.length, s.id).toBe(5); const seen = s.pages.flatMap(p => [p.act.k, p.act.do === 'tippen' ? p.act.to : '', ...p.items.map(i => i.k)]); for (const p of s.pages) expect(existsSync(`public/scenes/bg-${p.back}.webp`), p.back).toBe(true); expect(s.quiz.length).toBe(2); for (const q of s.quiz) { expect(seen).toContain(q.right); expect(q.wrong.length).toBe(3); for (const w of q.wrong) expect(seen, `${s.id}: ${w}`).not.toContain(w); } } });
 });

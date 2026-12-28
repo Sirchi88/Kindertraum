@@ -6,6 +6,10 @@ import { PROPS, SHAPES, shape3d } from '/src/world3d/props.js';
 import { ROOM, YARD, homeHouse } from '/src/world3d/furniture.js';
 import { PROPS2 } from '/src/world3d/props2.js';
 import { kid, pose } from '/src/world3d/kid.js';
+import { elder, ELDERS } from '/src/world3d/elders.js';
+import { GRAND } from '/src/world3d/grand.js';
+import { beast, greatBird } from '/src/world3d/fauna.js';
+import { PROPS3 } from '/src/world3d/props3.js';
 import * as LK from '/src/world3d/look.ts';
 import { PUZZLES, BACKS, ICON } from '/src/world3d/scenes.js';
 const gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = .98;
@@ -28,6 +32,7 @@ for (const k of M.ANIMAL_KEYS) jobs[S + 'a-' + k] = () => shot(bin(b => M.critte
 for (const c in M.COLORS) { for (const i in M.ITEMS) jobs[S + `i-${i}-${c}`] = () => shot(bin(b => M.ITEMS[i](b, M.COLORS[c])), { size: 240, ry: i === 'auto' ? -.5 : .3 }); jobs[S + 'korb-' + c] = () => shot(bin(b => M.basket(b, M.COLORS[c])), { size: 360, ry: 0, up: .6 }); }
 for (const g in M.GIFTS) jobs[S + 'g-' + g] = () => shot(bin(M.GIFTS[g][1]), { size: 280, ry: .35 });
 for (const i in M.INSTR) jobs[S + 'm-' + i] = () => shot(bin(b => M.INSTR[i](b)), { size: 320, ry: i === 'klavier' ? .4 : .25, up: .7 });
+for (const h in GRAND) jobs[S + 'h-' + h] = () => shot(bin(b => GRAND[h](b, K.rng(7))), { size: 420, ry: -.5, up: .5 });
 jobs[S + 'halb'] = () => shot(bin(M.easel), { size: 360, ry: .2 }); jobs[S + 'wuerfel'] = () => shot(bin(b => K.die(b, 0, 0, 0, 1, 0, [5, 3, 1])), { size: 320, ry: -.6, up: .7 });
 for (const h in K.HOUSES) jobs[S + 'h-' + h] = () => shot(bin(b => K.HOUSES[h](b, K.rng(7))), { size: 420, ry: -.5, up: .5 });
 for (const p in PUZZLES) jobs['scenes/p-' + p] = () => scene(PUZZLES[p], 960, 720);
@@ -40,6 +45,20 @@ for (const k in SHAPES) jobs[S + 'f-' + k] = () => shot(bin(b => shape3d(b, k)),
 for (const k of B) jobs[S + 'b-' + k + '-schlaf'] = () => { const p = K.buddy(k, mat); p.userData.eyes.scale.y = .1; p.userData.eyes.position.y = .18; return shot(p.children[0], { ry: .12, up: .22, fix: F, size: 420 }); };
 const kidShot = (l, p = 'normal', o = {}) => shot(pose(kid(l, mat), p), { ry: .18, up: .2, fix: [-.72, .72, -.12, 1.42], size: 420, ...o });
 for (const k in LK.LOOKS) jobs[S + 'k-' + k] = () => kidShot(LK.LOOKS[k], 'winken');
+for (const e of ELDERS) for (const [n, q] of [['', 'normal'], ['-wink', 'winken'], ['-jubel', 'jubel']]) jobs[S + 'e-' + e + n] = () => shot(pose(elder(e, mat), q), { ry: .18, up: .2, fix: [-.88, .88, -.06, 1.7], size: 520 });
+for (const k of ['vogel', 'eule', 'fuchs', 'hase', 'igel', 'schmetterling', 'gross']) jobs['../.tmp/t-' + k] = () => { const g = k === 'gross' ? greatBird(mat) : beast(k, mat); g.userData.run(.1); return shot(g, { ry: .9, up: .5, size: 420 }); };
+for (const k in PROPS3) jobs[S + 'q-' + k] = () => shot(bin(PROPS3[k]), { size: k.startsWith('pupp') || k === 'wiege' ? 460 : 320, ry: ['mauer', 'fensterwand', 'tuerwand', 'dach', 'kamin', 'haken', 'brief', 'feder', 'fritte', 'klecks'].includes(k) || k.startsWith('pupp') ? 0 : .3, up: ['mauer', 'fensterwand', 'tuerwand', 'dach', 'kamin', 'haken', 'brief', 'feder', 'fritte', 'kissen', 'klecks'].includes(k) ? 0 : k.startsWith('pupp') ? .1 : .4, ...(k.startsWith('pupp') && { fix: [-.8, .8, -.05, 1.55] }) });
+jobs[S + 'e-oma-gesicht'] = () => shot(elder('oma-lippenstift', mat, undefined, true), { ry: 0, up: 0, fix: [-.5, .5, .7, 1.7], size: 760 });
+jobs[S + 'e-opa-gesicht'] = () => shot(elder('opa-lippenstift', mat), { ry: 0, up: 0, fix: [-.5, .5, .72, 1.72], size: 640 });
+// Wohnzimmer der Großeltern, mit Namensschild an der Wand
+for (const [k, st, name] of [['pommes', { paper: '#ffe1a6', floor: '#c98f58', curtain: '#cf5440' }, 'Pommes'], ['lippenstift', { paper: '#f7d3d8', floor: '#d6a878', curtain: '#8f4f7a' }, 'Lippenstift']]) jobs['scenes/bg-' + k] = () => { const s = new T.Scene(); s.background = new T.Color(st.paper); lights(s, false, 9); const b = new K.Bin(), W = 0xd9a873;
+  for (let i = -4; i < 12; i++) b.add(K.box(18, .2, .98, .04), new T.Color(st.floor).offsetHSL(0, 0, (i % 3) * .012), { p: [0, -.1, i], ao: 0 }); b.add(K.box(18, 9, .3, .05), st.paper, { p: [0, 4.4, -4.2], ao: .1 }); for (let i = -9; i < 10; i++) b.add(k === 'pommes' ? K.box(.42, 6.4, .02, .01) : K.box(.05, 6.4, .02, .01), new T.Color(st.paper).offsetHSL(0, 0, .035), { p: [i * .95, 5, -4.04], ao: 0 }); b.add(K.box(18, 1.3, .14, .04), k === 'pommes' ? 0xe9b56c : 0xfff0e6, { p: [0, .65, -4], ao: .15 }); b.add(K.box(18, .12, .24, .04), k === 'pommes' ? 0xc98f4c : 0xe8c6c0, { p: [0, 1.34, -3.98], ao: 0 });
+  const put = (o, x, y, z, r, q, c) => b.at(x, y, z, r, q, b => (ROOM[o] ?? YARD[o])[1](b, c)), prop = (o, x, y, z, r, q) => b.at(x, y, z, r, q, b => PROPS3[o](b));
+  if (k === 'pommes') { put('girlande', 0, 4.75, -3.95, 0, 2.1, 0xcf5440); put('bild', -1.75, 2.5, -3.98, 0, 1.25, 0x5b98c4); put('bild', 1.9, 2.45, -3.98, 0, 1.25, 0x7fa84a); prop('pommes', -3.5, 1.42, -3.7, .2, .8); put('regal', 4, 0, -3.4, 0, 1.5, 0xcf5440); put('kissen', -3.4, 0, -2.6, 0, 1.3, 0x5b98c4); }
+  else { put('uhr', 0, 2.55, -3.98, 0, 1.2, 0xc9405a); put('bild', -1.8, 2.5, -3.98, 0, 1.25, 0xe79aa8); put('bild', 1.8, 2.5, -3.98, 0, 1.25, 0x9079b5); put('regal', -4, 0, -3.4, 0, 1.5, 0x8f4f7a); prop('lippenstift', 3.4, 1.42, -3.75, 0, .8); prop('wiege', 3.7, 0, -2.6, -.4, 1.1); }
+  b.add(K.cyl(3.1, 3.1, .07, 60), k === 'pommes' ? 0xcf6a4a : 0xc98aa8, { p: [0, .03, .4], ao: 0 }); b.add(K.cyl(2.7, 2.7, .09, 60), 0xfff0d6, { p: [0, .03, .4], ao: 0 }); b.add(K.cyl(2.3, 2.3, .11, 60), k === 'pommes' ? 0xf0c86a : 0xe9b8c4, { p: [0, .03, .4], ao: 0 });
+  b.add(K.box(3.1, 1.12, .12, .1, 2), W, { p: [0, 3.72, -3.98], ao: .1 }); s.add(b.build(mat, glow())); const c = document.createElement('canvas'); c.width = 900; c.height = 300; const x = c.getContext('2d'); x.fillStyle = '#fff3dc'; x.beginPath(); x.roundRect(6, 6, 888, 288, 50); x.fill(); x.textAlign = 'center'; x.fillStyle = '#6a4030'; x.font = '800 96px "Baloo 2"'; x.fillText('Oma & Opa', 450, 122); x.fillStyle = k === 'pommes' ? '#b9483a' : '#b02c48'; x.font = '800 138px "Baloo 2"'; x.fillText(name, 450, 246, 820); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(2.85, .95), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); m.position.set(0, 3.72, -3.9); s.add(m);
+  const cam = new T.PerspectiveCamera(30, 1, 1, 60); cam.position.set(0, 3.5, 11.6); cam.lookAt(0, 2.15, 0); return out(s, cam, 1200, 1200, .86); };
 LK.HAIR.forEach(([h], i) => { jobs['../.tmp/kk' + i] = () => { const l = { ...LK.LOOKS.malia, hair: h, hairCol: LK.HAIR_COL[i % 7], skin: LK.SKIN[i % 6], eye: LK.EYE_COL[i % 6], brow: LK.BROW[i % 4][0], top: LK.TOP[i % 6][0], topCol: LK.CLOTH[(i * 5) % 12], pants: LK.PANTS[(i + 1) % 4][0], pantsCol: LK.CLOTH[(i * 7 + 3) % 12], sock: LK.SOCK[i % 3][0], shoe: LK.SHOE[i % 3][0], shoeCol: LK.CLOTH[i], extra: LK.EXTRA[i % 6][0], extraCol: LK.CLOTH[(i * 3 + 2) % 12] }; return kidShot(l, i === 5 ? 'jubel' : i === 6 ? 'schlaf' : 'normal'); }; });
 for (const [k, [, f, o]] of [...Object.entries(ROOM), ...Object.entries(YARD)]) jobs[S + 'z-' + k] = () => shot(bin(b => f(b, { bett: 0x5b98c4, sofa: 0xe58a45, zelt: 0xf4e0b8, zaun: 0xfff3dc, teppich: 0xe79aa8, regal: 0xcf5440, stuhl: 0x7fa84a, schrank: 0x9fc4c0 }[k] ?? 0xcf5440)), { size: 260, ry: o.wand ? .25 : .5, up: o.flach ? 1 : .5 });
 jobs[S + 'h-heim'] = () => shot(bin(b => homeHouse(b, { wall: 0xfff0d6, roof: 0xcf6a5a, door: 0x5f93a8 })), { size: 420, ry: -.5, up: .5 });
@@ -50,5 +69,6 @@ jobs['scenes/splash'] = () => { const s = new T.Scene(); lights(s, false, 12); c
   for (let i = 0; i < 26; i++) { const x = (R() - .5) * 26, z = -2 + R() * 9; if (Math.abs(x) > 5.4) K.bush(b, x, dome(x, z), z, R, .8 + R() * .5); } for (let i = 0; i < 420; i++) { const x = (R() - .5) * 26, z = -3 + R() * 11; if (i % 3) K.flower(b, x, dome(x, z), z, R, 1.1); else K.tuft(b, x, dome(x, z), z, R); } K.lantern(b, -3.9, dome(-3.9, -.6), -.6); K.lantern(b, 3.9, dome(3.9, -.6), -.6);
   s.add(b.build(mat, glow())); const c = new T.PerspectiveCamera(24, 1800 / 1100, 1, 90); c.position.set(0, 4.6, 24); c.lookAt(0, .6, 0); return out(s, c, 1800, 1100, .86); };
 jobs[S + 'p-wolke'] = () => shot(bin(b => { for (const [x, y, r] of [[-.9, 0, .42], [-.35, .22, .6], [.35, .16, .55], [.95, -.02, .38], [0, -.08, .5]]) b.add(K.sph(5), 0xffffff, { p: [x, y, 0], s: [r, r * .82, r * .7], ao: .06 }); }), { size: 420, ry: 0, up: .1 });
+{ const f = new FontFace('Baloo 2', 'url(/node_modules/@fontsource/baloo-2/files/baloo-2-latin-800-normal.woff2)', { weight: '800' }); document.fonts.add(await f.load()); }
 window.jobs = Object.keys(jobs); window.run = k => jobs[k](); window.ready = true;
 </script>

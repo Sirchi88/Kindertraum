@@ -1,18 +1,18 @@
 // Kinderfiguren im Stil der Spielwelt. Alles aus dem Baukasten, zusammengesetzt nach look.ts.
 import * as T from 'three';
 import { Bin, ball, sph, cyl, box, lump, lathe, tube, rng } from './kit.js';
-const HEAD = [.3, .285, .28], HY = .95, dark = (c, k = .12) => new T.Color(c).offsetHSL(0, .02, -k), torus = (r, t, a = 6.2832) => new T.TorusGeometry(r, t, 8, 30, a);
+export const HEAD = [.3, .285, .28], HY = .95, dark = (c, k = .12) => new T.Color(c).offsetHSL(0, .02, -k), torus = (r, t, a = 6.2832) => new T.TorusGeometry(r, t, 8, 30, a);
 // Punkt auf dem Kopf (x, y relativ zur Kopfmitte) mit Ausrichtung nach außen
-const spot = (x, y, off = 0) => { const n = Math.sqrt(Math.max(.02, 1 - (x / HEAD[0]) ** 2 - (y / HEAD[1]) ** 2)), z = HEAD[2] * n; return { p: [x * (1 + off), HY + y * (1 + off), z + off], r: [-y * 2.2, Math.atan2(x, z) * .85, 0] }; };
+export const spot = (x, y, off = 0) => { const n = Math.sqrt(Math.max(.02, 1 - (x / HEAD[0]) ** 2 - (y / HEAD[1]) ** 2)), z = HEAD[2] * n; return { p: [x * (1 + off), HY + y * (1 + off), z + off], r: [-y * 2.2, Math.atan2(x, z) * .85, 0] }; };
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Haarkappe: eine Kugel, die im Gesicht unter die Haut taucht. line(x) = Höhe des Haaransatzes.
-function cap(line, { side = -.35, back = -.75, puff = 1.1 } = {}) {
+export function cap(line, { side = -.35, back = -.75, puff = 1.1 } = {}) {
   const g = ball(18).clone(), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), front = smoothstep(-.02, .22, z), low = z > .1 ? line(x) : mixv(back, side, smoothstep(-.5, .1, z)), hair = smoothstep(-.05, .05, y - (low * (1 - front) + line(x) * front)), q = .86 + (puff + Math.sin(Math.atan2(x, y) * 9) * .012 - .86) * hair; p.setXYZ(i, x * q * HEAD[0], y * q * HEAD[1], z * q * HEAD[2]); }
   g.computeVertexNormals(); return g;
 }
 const mixv = (a, b, t) => a + (b - a) * t;
-const lock = (b, c, pts, r0, r1, n = 20) => { const k = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))); for (let i = 0; i < n; i++) { const t = i / (n - 1), q = k.getPoint(t); b.add(sph(4), c, { p: q.toArray(), s: r0 + (r1 - r0) * t, ao: .12 }); } };
+export const lock = (b, c, pts, r0, r1, n = 20) => { const k = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))); for (let i = 0; i < n; i++) { const t = i / (n - 1), q = k.getPoint(t); b.add(sph(4), c, { p: q.toArray(), s: r0 + (r1 - r0) * t, ao: .12 }); } };
 const HAIRS = {
   lang(b, c) { b.add(cap(x => .56 + x * .2 - x * x * .2), c, { p: [0, HY, 0], ao: .15 }); b.add(lump(.82, .03, 3, 7), c, { p: [0, HY - .2, -.17], s: [.3, .4, .15], ao: .25 }); for (const q of [-1, 1]) lock(b, c, [[q * .285, HY + .02, .06], [q * .3, HY - .2, .06], [q * .25, HY - .38, .08]], .075, .05); },
   zoepfe(b, c, k) { b.add(cap(x => .6 - Math.abs(x) * .4), c, { p: [0, HY, 0], ao: .15 }); for (const q of [-1, 1]) { b.add(torus(.045, .025), k, { p: [q * .3, HY + .1, -.05], r: [0, 1.57, 0], ao: 0 }); lock(b, c, [[q * .35, HY + .1, -.05], [q * .43, HY - .02, -.03], [q * .42, HY - .2, 0]], .09, .045); } },
@@ -25,12 +25,12 @@ const HAIRS = {
 };
 function star(r = .06) { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = 1.5708 + i * .6283, q = i % 2 ? r * .48 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); return new T.ExtrudeGeometry(s, { depth: .015, bevelThickness: .008, bevelSize: .008, bevelSegments: 2 }); }
 function heart(k = 1) { const s = new T.Shape(); s.moveTo(0, -.06); s.bezierCurveTo(-.09, -.005, -.075, .06, -.033, .06); s.bezierCurveTo(-.012, .06, 0, .045, 0, .03); s.bezierCurveTo(0, .045, .012, .06, .033, .06); s.bezierCurveTo(.075, .06, .09, -.005, 0, -.06); const g = new T.ExtrudeGeometry(s, { depth: .015, bevelThickness: .008, bevelSize: .008, bevelSegments: 2 }); g.scale(k, k, 1); return g; }
-const body = (pts, n = 32) => { const g = lathe(pts, n); g.rotateY(Math.PI); g.scale(1, 1, .82); g.computeVertexNormals(); return g; };
-/** Baut die Figur. userData: Gelenke für kidIdle. */
-export function kid(L, mat, glow) {
+export const body = (pts, n = 32) => { const g = lathe(pts, n); g.rotateY(Math.PI); g.scale(1, 1, .82); g.computeVertexNormals(); return g; };
+/** Baut die Figur. userData: Gelenke für kidIdle. X = Abwandlungen für Erwachsene, siehe elders.js. */
+export function kid(L, mat, glow, X = {}) {
   const root = new T.Group(), G = new T.Group(), part = (f, x = 0, y = 0, z = 0) => { const b = new Bin(); f(b); const g = b.build(mat, glow ?? mat); g.position.set(x, y, z); return g; }; root.add(G);
   const dress = L.top === 'kleid', bib = L.pants === 'latz' && !dress, skirt = L.pants === 'rock' || dress, bottom = dress ? L.topCol : L.pantsCol, long = (L.pants === 'hose' || L.pants === 'latz') && !dress;
-  G.add(part(b => { // Rumpf
+  const trunk = part(b => { if (X.trunk) return X.trunk(b); // Rumpf
     b.add(body([[0, .3], [.185, .3], [.195, .36], [.175, .5], [.165, .6], [.13, .68], [.06, .72], [0, .72]]), L.topCol, { ao: .25 });
     if (L.top === 'streifen') for (const [y, r] of [[.42, .19], [.5, .178], [.58, .17]]) { const g = torus(r, .016); g.rotateX(Math.PI / 2); g.scale(1, 1, .83); b.add(g, L.topCol.toLowerCase() === '#fff3dc' ? '#5b98c4' : '#fff3dc', { p: [0, y, 0], ao: 0 }); }
     if (!bib) { if (L.top === 'herz') b.add(heart(1.15), L.topCol === '#fff3dc' ? '#cf5440' : '#fff3dc', { p: [0, .53, .135], r: [-.12, 0, 0], ao: 0 }); if (L.top === 'stern') b.add(star(.075), L.topCol === '#f0c03e' ? '#fff3dc' : '#f0c03e', { p: [0, .53, .135], r: [-.12, 0, 0], ao: 0 }); }
@@ -39,28 +39,29 @@ export function kid(L, mat, glow) {
     if (bib) { b.add(box(.2, .2, .05, .03, 2), bottom, { p: [0, .5, .135], r: [-.08, 0, 0], ao: .1 }); b.add(box(.1, .07, .03, .015), dark(bottom, .06), { p: [0, .48, .165], ao: 0 }); for (const q of [-1, 1]) { b.add(tube([[q * .085, .58, .145], [q * .1, .67, .08], [q * .09, .66, -.06], [q * .07, .45, -.155]], .02, 14), bottom, { ao: 0 }); b.add(sph(2), '#f0c03e', { p: [q * .08, .575, .165], s: .018, ao: 0 }); } }
     if (L.top === 'pulli') { const g = torus(.1, .035); g.rotateX(1.5708); b.add(g, dark(L.topCol, .04), { p: [0, .695, 0], ao: 0 }); }
     b.add(cyl(.065, .075, .12, 14), L.skin, { p: [0, .71, 0], ao: .3 });
-  }));
-  const leg = q => part(b => {
+  });
+  const leg = q => part(b => { if (X.leg) return X.leg(b, q);
     b.add(cyl(.066, .06, .26, 16), L.skin, { p: [0, -.13, 0], ao: .1 }); const sc = L.sockCol, h = L.sock === 'knie' ? .15 : .085; b.add(cyl(.069, .065, h, 16), sc, { p: [0, -.26 + h / 2, 0], ao: 0 }); if (L.sock === 'ringel') for (const y of [-.235, -.2]) b.add(cyl(.0715, .0715, .018, 16), sc === '#fff3dc' ? '#cf5440' : '#fff3dc', { p: [0, y, 0], ao: 0 });
     if (long) b.add(cyl(.09, .083, .2, 18), bottom, { p: [0, -.08, 0], ao: .15 }); else if (!skirt) b.add(cyl(.095, .1, .1, 18), bottom, { p: [0, -.03, 0], ao: .15 }); if (long) b.add(cyl(.088, .088, .03, 18), dark(bottom, -.06), { p: [0, -.175, 0], ao: 0 });
     const c = L.shoeCol; if (L.shoe === 'stiefel') { b.add(cyl(.085, .08, .13, 18), c, { p: [0, -.215, 0], ao: .1 }); b.add(cyl(.09, .09, .025, 18), dark(c, -.08), { p: [0, -.15, 0], ao: 0 }); } b.add(lump(.8, .02, 2, 5), c, { p: [0, -.275, .035], s: [.082, L.shoe === 'ballerina' ? .042 : .058, .122], ao: .1 });
     if (L.shoe === 'turnschuh') { b.add(lump(.7, 0, 2, 5), '#fff3dc', { p: [0, -.307, .036], s: [.086, .022, .127], ao: 0 }); for (const z of [.06, .09]) b.add(box(.07, .012, .014, .005), '#fff3dc', { p: [0, -.222 - (z - .06) * .5, z], ao: 0 }); } if (L.shoe === 'ballerina') b.add(sph(2), '#fff3dc', { p: [0, -.235, .12], s: [.03, .015, .018], ao: 0 }); if (L.shoe === 'stiefel') b.add(lump(.7, 0, 2, 5), dark(c, .1), { p: [0, -.312, .036], s: [.084, .016, .125], ao: 0 });
   }, q * .092, .33, 0);
-  const arm = q => part(b => { const lo = L.top === 'pulli', e = lo ? .2 : .11; b.add(cyl(.047, .042, .24, 14), L.skin, { p: [0, -.13, 0], ao: .1 }); b.add(sph(4), L.skin, { p: [0, -.265, 0], s: [.052, .056, .05], ao: .1 }); b.add(sph(4), L.skin, { p: [q * -.035, -.25, .025], s: .022, ao: 0 }); b.add(cyl(.066, lo ? .058 : .075, e, 16), L.topCol, { p: [0, -e / 2 + .005, 0], ao: .1 }); b.add(sph(4), L.topCol, { s: [.067, .062, .066], ao: 0 }); if (lo) b.add(cyl(.062, .062, .035, 16), dark(L.topCol, .04), { p: [0, -.205, 0], ao: 0 }); }, q * .17, .635, 0);
-  const legs = [leg(-1), leg(1)], arms = [arm(-1), arm(1)]; arms.forEach((a, i) => { a.rotation.z = i ? .34 : -.34; }); G.add(...legs, ...arms);
+  const arm = q => part(b => { const lo = X.sleeve ? X.sleeve[1] : L.top === 'pulli', e = lo ? .2 : .11, tc = X.sleeve?.[0] ?? L.topCol; b.add(cyl(.047, .042, .24, 14), L.skin, { p: [0, -.13, 0], ao: .1 }); b.add(sph(4), L.skin, { p: [0, -.265, 0], s: [.052, .056, .05], ao: .1 }); b.add(sph(4), L.skin, { p: [q * -.035, -.25, .025], s: .022, ao: 0 }); b.add(cyl(.066, lo ? .058 : .075, e, 16), tc, { p: [0, -e / 2 + .005, 0], ao: .1 }); b.add(sph(4), tc, { s: [.067, .062, .066], ao: 0 }); if (lo) b.add(cyl(.062, .062, .035, 16), dark(tc, .04), { p: [0, -.205, 0], ao: 0 }); }, q * .17, .635, 0);
+  const legs = [leg(-1), leg(1)], arms = [arm(-1), arm(1)]; arms.forEach((a, i) => { a.rotation.z = i ? .34 : -.34; }); G.add(trunk, ...legs, ...arms);
   const head = new T.Group(); G.add(head);
   head.add(part(b => {
     b.add(sph(12), L.skin, { p: [0, HY, 0], s: HEAD, ao: .1 }); for (const q of [-1, 1]) { b.add(sph(4), L.skin, { p: [q * .3, HY - .03, -.01], s: [.045, .06, .04], ao: 0 }); b.add(sph(3), dark(L.skin, .07), { p: [q * .315, HY - .03, .012], s: [.025, .035, .025], ao: 0 }); const s = spot(q * .178, -.095, .004); b.add(sph(4), new T.Color(L.skin).lerp(new T.Color(0xe8685a), .42), { ...s, s: [.045, .03, .012], ao: 0 }); }
     b.add(sph(4), dark(L.skin, .05), { p: [0, HY - .055, .287], s: [.026, .021, .02], ao: 0 }); b.add(tube([[-.06, HY - .125, .262], [-.03, HY - .147, .268], [0, HY - .153, .269], [.03, HY - .147, .268], [.06, HY - .125, .262]], .0085, 18), 0x9c4a3c, { ao: 0 });
     const w = { bogen: .0125, gerade: .0125, fein: .0075, kraeftig: .019 }[L.brow], up = { bogen: .026, gerade: .004, fein: .02, kraeftig: .014 }[L.brow]; for (const q of [-1, 1]) b.add(tube([-.045, 0, .05].map((d, i) => { const s = spot(q * (.112 + d), .1 + (i === 1 ? up : 0) + (i === 0 ? .021 : 0) - (i === 2 ? .008 : 0), .006); return s.p; }), w, 14), L.browCol, { ao: 0 });
-    HAIRS[L.hair](b, L.hairCol, L.extraCol);
+    (X.hair ?? HAIRS[L.hair])(b, L.hairCol, L.extraCol); X.face?.(b);
     const e = L.extraCol, top = L.hair === 'locken' ? .055 : 0; if (L.extra === 'reif') { const g = torus(.325 + top * .7, .024, Math.PI); b.add(g, e, { p: [0, HY + .015, .035], r: [-.12, 0, 0], ao: 0 }); } if (L.extra === 'schleife') b.at(.13, HY + .29 + top, .12, .3, 1, b => { for (const q of [-1, 1]) b.add(lump(.85, .04, 3, 5), e, { p: [q * .075, 0, 0], s: [.075, .058, .035], r: [0, 0, q * .35], ao: .1 }); b.add(sph(3), dark(e, .06), { s: [.03, .034, .036], ao: 0 }); });
     if (L.extra === 'blume') b.at(-.21, HY + .2 + top, .185, -.5, 1, b => { for (let i = 0; i < 5; i++) b.add(sph(3), e, { p: [Math.cos(i * 1.257) * .042, Math.sin(i * 1.257) * .042, 0], s: [.034, .034, .016], ao: 0 }); b.add(sph(3), '#f0c03e', { p: [0, 0, .012], s: .024, ao: 0 }); });
     if (L.extra === 'muetze') { const g = ball(10).clone(), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < .36) p.setY(i, .36); g.computeVertexNormals(); b.add(g, e, { p: [0, HY + .03, -.012], s: [.335 + top, .345 + top, .322 + top], ao: .1 }); const r = torus(.315 + top, .036); r.rotateX(1.5708); b.add(r, dark(e, -.07), { p: [0, HY + .155, -.012], ao: 0 }); b.add(lump(.9, .1, 3, 4), '#fff3dc', { p: [0, HY + .4 + top, -.01], s: .075, ao: .1 }); }
     if (L.extra === 'brille' || L.extra === 'sonne') { for (const q of [-1, 1]) { const s = spot(q * .112, -.005, .035); if (L.extra === 'sonne') b.add(cyl(.075, .075, .014, 28), 0x4a3f52, { p: s.p, r: [Math.PI / 2 + (s.r?.[0] ?? 0), 0, -(s.r?.[1] ?? 0)], ao: 0 }); b.add(torus(.077, .0115), e, { ...s, ao: 0 }); b.add(tube([[q * .185, HY, .245], [q * .29, HY + .01, .11], [q * .315, HY, .0]], .01, 10), e, { ao: 0 }); } b.add(tube([[-.037, HY, .312], [0, HY + .012, .318], [.037, HY, .312]], .01, 8), e, { ao: 0 }); }
   }));
   const eyes = part(b => { for (const q of [-1, 1]) { const at = (o, x = 0, y = 0) => { const s = spot(q * .112 + x, -.005 + y, o); s.p[1] -= HY; return s; }; b.add(sph(5), 0xffffff, { ...at(.0), s: [.052, .064, .017], ao: 0 }); b.add(sph(5), L.eye, { ...at(.008, -q * .004), s: [.039, .05, .014], ao: 0 }); b.add(sph(4), 0x2a1d1a, { ...at(.0155, -q * .004), s: [.022, .03, .009], ao: 0 }); b.add(sph(3), 0xffffff, { ...at(.0215, .013, .02), s: [.0125, .0145, .006], ao: 0 }); b.add(tube([-.05, -.025, 0, .025, .05].map((d, i) => { const s = spot(q * .112 + d, -.005 + [.03, .054, .063, .054, .03][i], .008); s.p[1] -= HY; return s.p; }), .0065, 14), 0x4a332a, { ao: 0 }); } }, 0, HY, 0);
-  const shut = part(b => { for (const q of [-1, 1]) b.add(tube([-.045, 0, .045].map((d, i) => { const s = spot(q * .112 + d, i === 1 ? -.032 : -.012, .006); return s.p; }), .009, 12), 0x4a332a, { ao: 0 }); }); shut.visible = false; head.add(eyes, shut); head.position.y = 0;
+  const shut = part(b => { for (const q of [-1, 1]) b.add(tube([-.045, 0, .045].map((d, i) => { const s = spot(q * .112 + d, i === 1 ? -.032 : -.012, .006); return s.p; }), .009, 12), 0x4a332a, { ao: 0 }); }); shut.visible = false; head.add(eyes, shut);
+  if (X.lift) { const { lift, ty = 1, w = 1, hs = 1 } = X, up = y => lift + .28 + (y - .28) * ty; trunk.scale.set(w, ty, w); trunk.position.y = lift + .28 * (1 - ty); legs.forEach(l => { l.position.y += lift; l.position.x *= w; }); arms.forEach(a => { a.position.set(a.position.x * w, up(.635), 0); a.scale.y = X.al ?? 1.2; }); head.scale.setScalar(hs); head.position.y = up(.70) - .70 * hs; }
   root.userData = { K: 1, G, head, eyes, shut, legs, arms, walk: 0, jump: 0, seed: Math.random() * 9 }; return root;
 }
 /** Haltung für Standbilder. */
@@ -69,5 +70,8 @@ export function pose(k, p) { const u = k.userData; if (p === 'schlaf') { u.eyes.
 export function kidIdle(k, s, dt, moving = false) {
   const u = k.userData, t = s + u.seed; u.walk += ((moving ? 1 : 0) - u.walk) * Math.min(1, dt * 9); const w = u.walk, a = Math.sin(t * 10) * w; u.legs[0].rotation.x = a * .75; u.legs[1].rotation.x = -a * .75; u.arms[0].rotation.x = -a * .8; u.arms[1].rotation.x = a * .8;
   u.jump = Math.max(0, u.jump - dt * 1.1); const j = Math.abs(Math.sin(u.jump * 9.42)) * u.jump * .32, up = Math.min(1, u.jump * 3); u.arms[0].rotation.z = -.34 - up * 2.1 + Math.sin(t * 1.7) * .03; u.arms[1].rotation.z = .34 + up * 2.1 - Math.sin(t * 1.7) * .03;
-  u.G.position.y = Math.abs(Math.sin(t * 10)) * .035 * w + j + (u.lift ?? 0); u.G.scale.set(1 - Math.sin(t * 2.1) * .006, 1 + Math.sin(t * 2.1) * .01, 1); u.head.rotation.z = Math.sin(t * .8) * .035; u.head.rotation.y = Math.sin(t * .47) * .14 * (1 - w); const blink = t % 3.7 < .13; u.eyes.visible = !blink; u.shut.visible = blink;
+  u.G.position.y = Math.abs(Math.sin(t * 10)) * .035 * w + j + (u.lift ?? 0); u.G.scale.set(1 - Math.sin(t * 2.1) * .006, 1 + Math.sin(t * 2.1) * .01, 1); u.head.rotation.z = Math.sin(t * .8) * .035; u.head.rotation.y = Math.sin(t * .47) * .14 * (1 - w); if (u.wave > 0) { u.wave = Math.max(0, u.wave - dt); const e = Math.min(1, u.wave * 3, (u.waveFor - u.wave) * 5); u.arms[1].rotation.z += (2.35 + Math.sin(t * 9) * .3 - u.arms[1].rotation.z) * Math.max(0, e); } const blink = t % 3.7 < .13; u.eyes.visible = !blink; u.shut.visible = blink;
 }
+
+/** Winken für einige Sekunden. */
+export const wave = (k, sec = 2.2) => { k.userData.wave = k.userData.waveFor = sec; };

@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { img, sceneUrl } from '../engine/registry';
 import type { Save } from '../storage/state';
 import { css, Helper, Kid } from '../components/ui';
-/** Begrüßung beim Öffnen: Die eigenen Figuren und ihre Kuscheltiere warten auf dem Hügel, bis das Dorf fertig ist. */
-export function Splash({ save, night, ready, onOpen, onDone }: { save: Save; night: boolean; ready: boolean; onOpen: () => void; onDone: () => void }) {
-  const [seen, setSeen] = useState(false), [out, setOut] = useState(false), { malia, nele } = save.profiles;
-  useEffect(() => { const t = setTimeout(() => setSeen(true), 3200); return () => clearTimeout(t); }, []);
-  useEffect(() => { if (!seen || !ready) return; setOut(true); onOpen(); const t = setTimeout(onDone, 1100); return () => clearTimeout(t); }, [seen, ready]); // eslint-disable-line
-  return <div className={`splash ${night ? 'dusk' : ''} ${out ? 'out' : ''}`} role="status" aria-label="Kindertraum wird geladen" onPointerDown={() => setSeen(true)}>
-    <i className="orb" />{[...Array(16)].map((_, i) => <i key={i} className="star" style={css({ left: (i * 61 + 7) % 100 + '%', top: (i * 37 + 5) % 46 + '%', '--d': (i % 5) * .5 + 's', '--s': 6 + (i % 3) * 5 + 'px' })} />)}
-    {[0, 1, 2].map(i => <img key={i} className={`cloud c${i + 1}`} src={img('p-wolke')} alt="" />)}
+import type { Village } from '../world3d/village';
+/** Begrüßung: Über den Wolken geht der Titel auf, dann fliegen beide Kinder auf einem großen Vogel über das Dorf. Ohne 3D stehen sie stattdessen auf dem Hügel. */
+export function Splash({ save, night, has3d, village, onDone }: { save: Save; night: boolean; has3d?: boolean; village: () => Village | undefined; onDone: () => void }) {
+  const [stage, setStage] = useState<'wolken' | 'flug' | 'huegel' | 'aus'>('wolken'), [seen, setSeen] = useState(false), done = useRef(false), { malia, nele } = save.profiles;
+  const finish = () => { if (done.current) return; done.current = true; setStage('aus'); setTimeout(onDone, 700); };
+  useEffect(() => { const t = setTimeout(() => setSeen(true), 1700); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (!seen || has3d === undefined || stage !== 'wolken') return; const v = has3d ? village() : undefined; if (v) { setStage('flug'); v.fly([malia.look, nele.look], finish); return; } setStage('huegel'); const t = setTimeout(finish, 3600); return () => clearTimeout(t); }, [seen, has3d]); // eslint-disable-line
+  const tap = () => { if (stage === 'flug') village()?.skip(); else if (stage === 'huegel') finish(); else setSeen(true); };
+  return <div className={`splash ${night ? 'dusk' : ''} ${stage}`} role="status" aria-label="Kindertraum wird geladen" onPointerDown={tap}>
+    <div className="himmel"><i className="orb" />{[...Array(16)].map((_, i) => <i key={i} className="star" style={css({ left: (i * 61 + 7) % 100 + '%', top: (i * 37 + 5) % 46 + '%', '--d': (i % 5) * .5 + 's', '--s': 6 + (i % 3) * 5 + 'px' })} />)}
+      {[...Array(9)].map((_, i) => <img key={i} className="puff" src={img('p-wolke')} alt="" style={css({ left: [-14, 60, 22, -10, 66, 30, -20, 52, 10][i] + '%', top: [8, 14, 30, 46, 52, 64, 74, 80, 88][i] + '%', '--w': [42, 50, 34, 60, 66, 54, 80, 86, 70][i] + 'vmax', '--x': (i % 2 ? 70 : -70) + 'vw', '--d': (i % 4) * .4 + 's' })} />)}</div>
+    {stage === 'huegel' && <div className="hill" style={{ backgroundImage: `url(${sceneUrl('splash')})` }}><div className="crew"><Helper profile={malia} /><Kid profile={malia} /><Helper profile={malia} i={1} /><Helper profile={nele} i={1} /><Kid profile={nele} /><Helper profile={nele} /></div></div>}
     <h1>{[...'Kindertraum'].map((c, i) => <span key={i} style={css({ '--i': i })}>{c}</span>)}</h1>
-    <div className="hill" style={{ backgroundImage: `url(${sceneUrl('splash')})` }}><div className="crew"><Helper profile={malia} /><Kid profile={malia} /><Helper profile={malia} i={1} /><Helper profile={nele} i={1} /><Kid profile={nele} /><Helper profile={nele} /></div></div>
   </div>;
 }
