@@ -4,6 +4,7 @@ import * as K from '/src/world3d/kit.js';
 import * as M from '/src/world3d/models.js';
 import { PROPS, SHAPES, shape3d } from '/src/world3d/props.js';
 import { ROOM, YARD, homeHouse } from '/src/world3d/furniture.js';
+import { PROPS2 } from '/src/world3d/props2.js';
 import { kid, pose } from '/src/world3d/kid.js';
 import * as LK from '/src/world3d/look.ts';
 import { PUZZLES, BACKS, ICON } from '/src/world3d/scenes.js';
@@ -33,7 +34,8 @@ for (const p in PUZZLES) jobs['scenes/p-' + p] = () => scene(PUZZLES[p], 960, 72
 for (const p in BACKS) jobs['scenes/bg-' + p] = () => scene(BACKS[p], 1200, 1200, .92);
 jobs['icons/icon'] = () => scene(ICON, 512, 512, .95);
 const FLAT = ['teller', 'gabel', 'loeffel', 'suppe', 'kuchen', 'korn'];
-for (const k in PROPS) jobs[S + 'p-' + k] = () => shot(bin(PROPS[k]), { size: 320, ry: ['gabel', 'loeffel', 'pflaster', 'thermometer', 'wecker', 'stethoskop', 'zahnbuerste'].includes(k) ? 0 : .3, up: FLAT.includes(k) ? 1.5 : .4 });
+const FRONT = ['sonne', 'regen', 'schnee', 'wind', 'muenze', 'banane'];
+for (const k in PROPS) jobs[S + 'p-' + k] = () => shot(bin(PROPS[k]), { size: 320, ry: ['gabel', 'loeffel', 'pflaster', 'thermometer', 'wecker', 'stethoskop', 'zahnbuerste'].includes(k) ? 0 : FRONT.includes(k) ? 0 : ['lok', 'wagen', 'laster'].includes(k) ? .12 : .3, up: FRONT.includes(k) ? .05 : FLAT.includes(k) ? 1.5 : .4 });
 for (const k in SHAPES) jobs[S + 'f-' + k] = () => shot(bin(b => shape3d(b, k)), { size: 300, ry: 0, up: 0, fix: [-.52, .52, -.52, .52] });
 for (const k of B) jobs[S + 'b-' + k + '-schlaf'] = () => { const p = K.buddy(k, mat); p.userData.eyes.scale.y = .1; p.userData.eyes.position.y = .18; return shot(p.children[0], { ry: .12, up: .22, fix: F, size: 420 }); };
 const kidShot = (l, p = 'normal', o = {}) => shot(pose(kid(l, mat), p), { ry: .18, up: .2, fix: [-.72, .72, -.12, 1.42], size: 420, ...o });

@@ -11,7 +11,7 @@ export const TOP: Opt[] = [['shirt', 'T-Shirt'], ['streifen', 'Streifen-Shirt'],
 export const PANTS: Opt[] = [['hose', 'Lange Hose'], ['kurz', 'Kurze Hose'], ['rock', 'Rock'], ['latz', 'Latzhose']];
 export const SOCK: Opt[] = [['kurz', 'Kurze Socken'], ['knie', 'Kniestrümpfe'], ['ringel', 'Ringelsocken']];
 export const SHOE: Opt[] = [['turnschuh', 'Turnschuhe'], ['stiefel', 'Gummistiefel'], ['ballerina', 'Ballerinas']];
-export const EXTRA: Opt[] = [['ohne', 'Nichts'], ['brille', 'Brille'], ['reif', 'Haarreif'], ['schleife', 'Schleife'], ['blume', 'Blume im Haar'], ['muetze', 'Mütze']];
+export const EXTRA: Opt[] = [['ohne', 'Nichts'], ['brille', 'Brille'], ['sonne', 'Sonnenbrille'], ['reif', 'Haarreif'], ['schleife', 'Schleife'], ['blume', 'Blume im Haar'], ['muetze', 'Mütze']];
 export const LOOKS: Record<'malia' | 'nele', Look> = {
   malia: { skin: SKIN[1], hair: 'zoepfe', hairCol: HAIR_COL[3], eye: EYE_COL[0], brow: 'bogen', browCol: HAIR_COL[4], top: 'herz', topCol: CLOTH[8], pants: 'hose', pantsCol: CLOTH[6], sock: 'ringel', sockCol: CLOTH[2], shoe: 'turnschuh', shoeCol: CLOTH[0], extra: 'ohne', extraCol: CLOTH[2] },
   nele: { skin: SKIN[0], hair: 'bob', hairCol: HAIR_COL[1], eye: EYE_COL[4], brow: 'fein', browCol: HAIR_COL[2], top: 'streifen', topCol: CLOTH[4], pants: 'latz', pantsCol: CLOTH[1], sock: 'kurz', sockCol: CLOTH[9], shoe: 'stiefel', shoeCol: CLOTH[2], extra: 'schleife', extraCol: CLOTH[0] }

@@ -38,15 +38,28 @@ export const CRIES: Record<string, Cry[]> = {
   hase: [0, .15].map(at => ({ d: .09, f: [900, 1200], v: [1400, 2800] as [number, number], t: 'sine', at })), fuchs: [0, .32].map(at => ({ d: .2, f: [520, 820, 460], v: [1000, 1900] as [number, number], noise: .3, at })), igel: [0, .2, .38, .6].map(at => ({ d: .12, f: [220, 200], v: [1800, 3200] as [number, number], noise: 1.2, vol: .7, at }))
 };
 let hiss: AudioBuffer | undefined;
+const rush = (c: AudioContext) => { if (!hiss) { hiss = c.createBuffer(1, c.sampleRate, c.sampleRate); const h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1; } return hiss; };
 export function cry(kind: string): number {
   const list = CRIES[kind] ?? []; if (!ctx) return 1; const c = ctx; let end = 0;
   for (const q of list) { const t0 = c.currentTime + (q.at ?? 0) + .02, out = c.createGain(), vol = (q.vol ?? 1) * .9; end = Math.max(end, (q.at ?? 0) + q.d); out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(vol, t0 + Math.min(.05, q.d / 4)); out.gain.setValueAtTime(vol, t0 + q.d * .7); out.gain.linearRampToValueAtTime(0, t0 + q.d);
     let tail: AudioNode = out; if (q.trem) { const g = c.createGain(), l = c.createOscillator(), a = c.createGain(); g.gain.value = .65; a.gain.value = .35; l.frequency.value = q.trem; l.connect(a).connect(g.gain); l.start(t0); l.stop(t0 + q.d); out.connect(g); tail = g; } tail.connect(fx);
     const o = c.createOscillator(); o.type = q.t ?? 'sawtooth'; o.frequency.setValueCurveAtTime(Float32Array.from(q.f), t0, q.d); o.start(t0); o.stop(t0 + q.d); const src: AudioNode[] = [o];
-    if (q.noise) { if (!hiss) { hiss = c.createBuffer(1, c.sampleRate, c.sampleRate); const h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1; } const n = c.createBufferSource(), g = c.createGain(); n.buffer = hiss; n.loop = true; g.gain.value = q.noise; n.connect(g); n.start(t0); n.stop(t0 + q.d); src.push(g); }
+    if (q.noise) { const n = c.createBufferSource(), g = c.createGain(); n.buffer = rush(c); n.loop = true; g.gain.value = q.noise; n.connect(g); n.start(t0); n.stop(t0 + q.d); src.push(g); }
     q.v.forEach((f, i) => { const b = c.createBiquadFilter(), g = c.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 3.5; g.gain.value = i ? .45 : .9; src.forEach(x => x.connect(b)); b.connect(g).connect(out); }); }
   return end;
 }
+/** Gefiltertes Rauschen für Regen, Wind und Dampf. pts = Tonhöhe des Filters im Verlauf. */
+function gust(pts: number[], d: number, vol: number, at = 0, q = .8, out?: AudioNode) { if (!ctx) return; const c = ctx, t0 = c.currentTime + at + .01, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = rush(c); n.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueCurveAtTime(Float32Array.from(pts), t0, d); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + Math.min(.2, d / 4)); g.gain.setValueAtTime(vol, t0 + d * .6); g.gain.linearRampToValueAtTime(0, t0 + d); n.connect(f).connect(g).connect(out ?? fx); n.start(t0); n.stop(t0 + d); }
+/** Geräusche von Dingen. Gibt die Dauer in Sekunden zurück. vol macht sie leiser, wenn man weiter weg ist. */
+export const NOISES: Record<string, (v: number) => number> = {
+  wecker: v => { for (let i = 0; i < 10; i++) note(i % 2 ? 1760 : 1480, 'xylophon', .5 * v, i * .09); return 1; }, telefon: v => { for (const o of [0, .75]) for (let i = 0; i < 7; i++) note(i % 2 ? 1180 : 940, 'glocken', .3 * v, o + i * .06); return 1.4; },
+  uhr: v => { for (let i = 0; i < 4; i++) { note(i % 2 ? 1300 : 1700, 'xylophon', .4 * v, i * .4); thump(i % 2 ? 420 : 520, .25 * v, i * .4); } return 1.6; }, hahn: v => { for (let i = 0; i < 4; i++) { note(900 + (i % 2) * 260, 'weich', .5 * v, i * .42); note(1500 + (i % 2) * 300, 'floete', .12 * v, i * .42 + .05); } return 1.7; },
+  hammer: v => { for (const t of [0, .4, .8]) { thump(260, .9 * v, t); note(2100, 'xylophon', .22 * v, t); } return 1.2; }, tuer: v => { for (const t of [0, .22, .44]) thump(140, 1 * v, t); return .9; },
+  auto: v => { for (const t of [0, .45]) { note(392, 'klavier', .7 * v, t); note(494, 'klavier', .7 * v, t); } return 1.1; }, lok: v => { for (let i = 0; i < 6; i++) gust([700, 1100, 500], .2, .7 * v, i * .26, .6); note(740, 'floete', .5 * v, 1.65); note(932, 'floete', .5 * v, 1.65); return 2.4; },
+  regen: v => { gust([5200, 4600, 5400, 5000], 2, .55 * v, 0, .3); for (let i = 0; i < 9; i++) note(1300 + (i * 37 % 7) * 130, 'xylophon', .12 * v, .1 + i * .2); return 2; }, wind: v => { gust([260, 620, 380, 760, 300], 2.4, 1 * v, 0, 3.5); return 2.4; },
+  glocke: v => { note(523, 'glocken', .8 * v); note(523, 'glocken', .6 * v, .6); return 1.5; }, trommel: v => { for (const t of [0, .25, .5, .62]) thump(110, 1 * v, t); return 1.1; }, klatsch: v => { gust([1700, 1200], .09, 1.6 * v, 0, .7); return .1; }, topf: v => { note(620, 'glocken', .4 * v); thump(300, .4 * v); return .4; }, rassel: v => { gust([6500, 7200], .12, .9 * v, 0, .8); return .12; }
+};
+export const noise = (k: string, v = 1): number => { if (!ctx) return 1; return NOISES[k]?.(v) ?? 1; };
 // Ruhige, selbst erzeugte Hintergrundmusik auf fünf Tönen
 function play() { let step = 0, last = 7; const penta = [0, 2, 4, 7, 9, 12, 14, 16], bass = [0, -3, -7, -5]; const loop = () => { if (ctx?.state === 'running' && !document.hidden && getSave().settings.music > 0) { const beat = step % 8, bar = Math.floor(step / 8) % 4; if (beat === 0) { note(hz(bass[bar] - 12), 'weich', .5, 0, music); note(hz(bass[bar] - 5), 'weich', .25, .02, music); } if (Math.random() < (calm ? .3 : .55) || beat === 0) { last = Math.max(0, Math.min(7, last + Math.round((Math.random() - .5) * 4))); note(hz(penta[last] - (calm ? 12 : 0)), calm ? 'weich' : 'xylophon', .3, 0, music); } step++; } timer = window.setTimeout(loop, calm ? 520 : 340); }; clearTimeout(timer); loop(); }
 

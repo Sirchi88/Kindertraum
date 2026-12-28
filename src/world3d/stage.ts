@@ -15,6 +15,8 @@ export class Stage {
   ray(x: number, y: number) { const r = this.el.getBoundingClientRect(), k = new T.Raycaster(); this.cam.updateMatrixWorld(); k.setFromCamera(new T.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), this.cam); return k; }
   floor(x: number, y: number, h = 0) { return this.ray(x, y).ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -h), new T.Vector3()); }
   drop(o: T.Object3D) { this.scene.remove(o); wipe(o); }
+  /** Foto der Bühne. */
+  snap(size = 640) { const c = document.createElement('canvas'), g = this.gl.domElement, q = Math.min(g.width, g.height); c.width = c.height = size; this.gl.render(this.scene, this.cam); c.getContext('2d')!.drawImage(g, (g.width - q) / 2, (g.height - q) / 2, q, q, 0, 0, size, size); return c.toDataURL('image/jpeg', .85); }
   dispose() { this.dead = true; cancelAnimationFrame(this.raf); this.ro.disconnect(); this.orbit.dispose(); wipe(this.scene); this.gl.dispose(); this.gl.forceContextLoss(); }
 }
 export const wipe = (o: T.Object3D) => o.traverse(m => { if (m instanceof T.Mesh) m.geometry.dispose(); });

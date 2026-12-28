@@ -1,0 +1,23 @@
+import { useEffect, useRef, useState } from 'react';
+import { img, type GameProps } from '../../engine/registry';
+import { hz, noise, note, say, sfx, thump, type Timbre } from '../../engine/audio';
+import { css, fitGrid, Icon, Kid, Round, useSize, useTimers } from '../../components/ui';
+type Step = number | null; const _ = null, mel = (t: Timbre, v: number, a: Step[]) => (i: number) => { const x = a[i % a.length]; if (x !== null) note(hz(x), t, v); return x !== null; }, hit = (f: () => void, a: string) => (i: number) => { const on = a[i % a.length] === 'x'; if (on) f(); return on; };
+interface Player { who: string; tool: string; name: string; tunes: ((i: number) => boolean)[] }
+/** Alle Stimmen passen harmonisch zusammen (C-Dur, vier Takte mit C, a, F, G), deshalb klingt jede Mischung gut. */
+const BAND: Player[] = [
+  { who: 'a-baer', tool: 'm-trommel', name: 'Der Bär trommelt', tunes: [hit(() => thump(95, .9), 'x...x...'), hit(() => thump(95, .9), 'x..x..x.')] },
+  { who: 'a-hase', tool: 'p-napf', name: 'Der Hase klopft', tunes: [hit(() => noise('rassel', .6), '..x...x.'), hit(() => noise('rassel', .5), 'x.xxx.xx')] },
+  { who: 'a-katze', tool: 'm-xylophon', name: 'Die Katze spielt Xylophon', tunes: [mel('xylophon', .5, [12, _, 16, _, 19, _, 16, _, 12, _, 16, _, 21, _, 16, _, 12, _, 17, _, 21, _, 17, _, 14, _, 19, _, 23, _, 19, _]), mel('xylophon', .45, [24, 19, 16, 19, 24, 19, 16, 19, 24, 21, 16, 21, 24, 21, 16, 21, 24, 21, 17, 21, 24, 21, 17, 21, 23, 19, 14, 19, 23, 19, 14, 19])] },
+  { who: 'a-eule', tool: 'm-floete', name: 'Die Eule spielt Flöte', tunes: [mel('floete', .55, [16, _, _, _, 19, _, _, _, 21, _, _, _, 19, _, 16, _, 17, _, _, _, 21, _, _, _, 19, _, _, _, 14, _, _, _]), mel('floete', .5, [19, _, 16, _, 12, _, 16, _, 21, _, 16, _, 12, _, _, _, 21, _, 17, _, 12, _, 17, _, 19, _, 14, _, 11, _, _, _])] },
+  { who: 'a-frosch', tool: 'm-klavier', name: 'Der Frosch spielt Klavier', tunes: [mel('klavier', .6, [-12, _, _, _, -5, _, _, _, -15, _, _, _, -8, _, _, _, -19, _, _, _, -12, _, _, _, -17, _, _, _, -10, _, _, _]), i => { const c = [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]][Math.floor(i / 8) % 4], on = i % 8 === 2 || i % 8 === 6; if (on) c.forEach(x => note(hz(x), 'klavier', .32)); return on; }] },
+  { who: 'a-schaf', tool: 'm-glocken', name: 'Das Schaf läutet die Glocken', tunes: [mel('glocken', .3, [24, _, _, _, _, _, _, _, 21, _, _, _, _, _, _, _, 24, _, _, _, _, _, _, _, 23, _, _, _, _, _, _, _]), mel('glocken', .28, [_, _, 28, _, _, _, 24, _, _, _, 28, _, _, _, 24, _, _, _, 29, _, _, _, 24, _, _, _, 26, _, _, _, 23, _])] }
+];
+export default function Band({ profile, onDone }: GameProps) {
+  const [on, setOn] = useState<number[]>(BAND.map(() => 0)), [slow, setSlow] = useState(false), [beat, setBeat] = useState<boolean[]>([]), live = useRef(on), pace = useRef(190), later = useTimers(), [ref, s] = useSize<HTMLDivElement>(), G = fitGrid(6, s.w, s.h, 250); live.current = on; pace.current = slow ? 260 : 190;
+  useEffect(() => { let i = 0, t = 0; const step = () => { if (!document.hidden) { setBeat(BAND.map((p, k) => live.current[k] > 0 && p.tunes[live.current[k] - 1](i))); i = (i + 1) % 32; } t = window.setTimeout(step, pace.current); }; step(); return () => clearTimeout(t); }, []);
+  const tap = (k: number) => { const v = (on[k] + 1) % 3; setOn(on.map((x, i) => i === k ? v : x)); if (v === 1 && !on.some(Boolean)) say(BAND[k].name + '.'); };
+  const finish = () => { if (on.filter(Boolean).length < 2) { sfx.soft(); say('Hol mindestens zwei Tiere auf die Bühne. Tippe sie an.'); return; } say('Was für ein tolles Konzert!'); later(() => { setOn(BAND.map(() => 0)); onDone({ mistakes: 0 }); }, 2600); };
+  return <div className="band fill"><div className="choir" ref={ref} style={css({ gridTemplateColumns: `repeat(${G.cols},${G.size}px)`, gridAutoRows: G.size + 'px' })}>{G.size > 0 && BAND.map((p, k) => <button type="button" key={p.who} data-player={k} data-tune={on[k]} aria-label={p.name} className={`${on[k] ? 'on' : ''} ${beat[k] ? 'bob' : ''}`} onClick={() => tap(k)}><img src={img(p.who)} alt="" draggable={false} /><img src={img(p.tool)} alt="" className="with" draggable={false} /><span>{[1, 2].map(i => <i key={i} className={on[k] === i ? 'lit' : ''} />)}</span></button>)}</div>
+    <div className="toolrow"><span className={`leader ${beat.some(Boolean) ? 'bob' : ''}`}><Kid profile={profile} /></span><Round icon="clock" label={slow ? 'Schneller' : 'Langsamer'} tone="quiet" on={slow} onClick={() => setSlow(!slow)} /><Round icon="stop" label="Alle leise" tone="quiet" onClick={() => setOn(BAND.map(() => 0))} /><button type="button" className="big done" onClick={finish}><Icon n="check" />Fertig</button></div></div>;
+}

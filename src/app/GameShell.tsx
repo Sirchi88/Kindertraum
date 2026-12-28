@@ -7,7 +7,7 @@ import { recordRound, setProfile, type Profile } from '../storage/state';
 import { css, Helper, Icon, Kid, Round } from '../components/ui';
 class Guard extends Component<{ children: ReactNode; onBack: () => void }, { bad: boolean }> { state = { bad: false }; static getDerivedStateFromError() { return { bad: true }; } render() { return this.state.bad ? <div className="note"><p>Das Spiel konnte nicht geladen werden.</p><button className="big" onClick={this.props.onBack}>Zurück</button></div> : this.props.children; } }
 export function GameShell({ game, profile, onBack, onHome }: { game: GameDef; profile: Profile; onBack: () => void; onHome: (gift: string) => void }) {
-  const [round, setRound] = useState(0), [party, setParty] = useState(false), [pr, setPr] = useState<[number, number]>([0, 0]), View = game.view;
+  const [round, setRound] = useState(0), [party, setParty] = useState(false), [pr, setPr] = useState<[number, number]>([0, 0]), View = game.view!;
   const level = useMemo(() => Math.min(game.levels, clampLevel((profile.skills[game.id] ?? freshSkill(profile.tempo)).level, profile.tempo)), [round, game.id]); // Stufe bleibt während einer Runde gleich
   useEffect(() => { const t = setTimeout(() => say(game.intro), 350); return () => { clearTimeout(t); hush(); }; }, [game]);
   return <main className="game" style={{ backgroundImage: `url(${sceneUrl('bg-' + game.back)})` }}>
