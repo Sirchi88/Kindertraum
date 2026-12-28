@@ -3,6 +3,9 @@ import * as T from 'three';
 import * as K from '/src/world3d/kit.js';
 import * as M from '/src/world3d/models.js';
 import { PROPS, SHAPES, shape3d } from '/src/world3d/props.js';
+import { ROOM, YARD, homeHouse } from '/src/world3d/furniture.js';
+import { kid, pose } from '/src/world3d/kid.js';
+import * as LK from '/src/world3d/look.ts';
 import { PUZZLES, BACKS, ICON } from '/src/world3d/scenes.js';
 const gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = .98;
 const mat = K.paint(), glow = n => new T.MeshBasicMaterial({ color: n ? 0xffc766 : 0xffd98a });
@@ -33,5 +36,17 @@ const FLAT = ['teller', 'gabel', 'loeffel', 'suppe', 'kuchen', 'korn'];
 for (const k in PROPS) jobs[S + 'p-' + k] = () => shot(bin(PROPS[k]), { size: 320, ry: ['gabel', 'loeffel', 'pflaster', 'thermometer', 'wecker', 'stethoskop', 'zahnbuerste'].includes(k) ? 0 : .3, up: FLAT.includes(k) ? 1.5 : .4 });
 for (const k in SHAPES) jobs[S + 'f-' + k] = () => shot(bin(b => shape3d(b, k)), { size: 300, ry: 0, up: 0, fix: [-.52, .52, -.52, .52] });
 for (const k of B) jobs[S + 'b-' + k + '-schlaf'] = () => { const p = K.buddy(k, mat); p.userData.eyes.scale.y = .1; p.userData.eyes.position.y = .18; return shot(p.children[0], { ry: .12, up: .22, fix: F, size: 420 }); };
+const kidShot = (l, p = 'normal', o = {}) => shot(pose(kid(l, mat), p), { ry: .18, up: .2, fix: [-.72, .72, -.12, 1.42], size: 420, ...o });
+for (const k in LK.LOOKS) jobs[S + 'k-' + k] = () => kidShot(LK.LOOKS[k], 'winken');
+LK.HAIR.forEach(([h], i) => { jobs['../.tmp/kk' + i] = () => { const l = { ...LK.LOOKS.malia, hair: h, hairCol: LK.HAIR_COL[i % 7], skin: LK.SKIN[i % 6], eye: LK.EYE_COL[i % 6], brow: LK.BROW[i % 4][0], top: LK.TOP[i % 6][0], topCol: LK.CLOTH[(i * 5) % 12], pants: LK.PANTS[(i + 1) % 4][0], pantsCol: LK.CLOTH[(i * 7 + 3) % 12], sock: LK.SOCK[i % 3][0], shoe: LK.SHOE[i % 3][0], shoeCol: LK.CLOTH[i], extra: LK.EXTRA[i % 6][0], extraCol: LK.CLOTH[(i * 3 + 2) % 12] }; return kidShot(l, i === 5 ? 'jubel' : i === 6 ? 'schlaf' : 'normal'); }; });
+for (const [k, [, f, o]] of [...Object.entries(ROOM), ...Object.entries(YARD)]) jobs[S + 'z-' + k] = () => shot(bin(b => f(b, { bett: 0x5b98c4, sofa: 0xe58a45, zelt: 0xf4e0b8, zaun: 0xfff3dc, teppich: 0xe79aa8, regal: 0xcf5440, stuhl: 0x7fa84a, schrank: 0x9fc4c0 }[k] ?? 0xcf5440)), { size: 260, ry: o.wand ? .25 : .5, up: o.flach ? 1 : .5 });
+jobs[S + 'h-heim'] = () => shot(bin(b => homeHouse(b, { wall: 0xfff0d6, roof: 0xcf6a5a, door: 0x5f93a8 })), { size: 420, ry: -.5, up: .5 });
+// Hügel für den Splash-Screen, freigestellt vor dem Himmel aus CSS
+jobs['scenes/splash'] = () => { const s = new T.Scene(); lights(s, false, 12); const b = new K.Bin(), R = K.rng(11), dome = (x, z) => 1.5 * Math.exp(-(x * x / 60 + z * z / 34)) - .02 * x * x * .5; const g = new T.PlaneGeometry(34, 22, 110, 70); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, dome(p.getX(i), p.getZ(i))); g.computeVertexNormals(); b.add(g, K.C.grass, { ao: 0 });
+  const at = (x, z, r, k, f) => b.at(x, dome(x, z) - .06, z, r, k, f); at(-6.2, -4, .5, 1, q => K.HOUSES.kuschel(q, R)); at(6.1, -4.2, -.5, 1, q => homeHouse(q, { wall: 0xfff0d6, roof: 0xcf6a5a, door: 0x5f93a8 })); at(-9.6, -5.5, .6, .95, q => K.HOUSES.hof(q, R)); at(9.8, -5.2, -.5, .95, q => K.HOUSES.klang(q, R)); at(2.4, -7, -.1, .9, q => K.HOUSES.atelier(q, R)); at(-2.4, -7.2, .2, .9, q => K.HOUSES.zahlen(q, R));
+  for (let i = 0; i < 46; i++) { const x = (R() - .5) * 30, z = -8.5 + R() * 6; if (Math.abs(x) < 4 && z > -7.5) continue; if ([[-6.2, -4], [6.1, -4.2], [-9.6, -5.5], [9.8, -5.2], [2.4, -7], [-2.4, -7.2]].some(([a, c]) => Math.hypot(a - x, c - z) < 2 || (Math.abs(a - x) < 1.5 && z > c))) continue; K.tree(b, x, dome(x, z), z, R, .8 + R() * .5); }
+  for (let i = 0; i < 26; i++) { const x = (R() - .5) * 26, z = -2 + R() * 9; if (Math.abs(x) > 5.4) K.bush(b, x, dome(x, z), z, R, .8 + R() * .5); } for (let i = 0; i < 420; i++) { const x = (R() - .5) * 26, z = -3 + R() * 11; if (i % 3) K.flower(b, x, dome(x, z), z, R, 1.1); else K.tuft(b, x, dome(x, z), z, R); } K.lantern(b, -3.9, dome(-3.9, -.6), -.6); K.lantern(b, 3.9, dome(3.9, -.6), -.6);
+  s.add(b.build(mat, glow())); const c = new T.PerspectiveCamera(24, 1800 / 1100, 1, 90); c.position.set(0, 4.6, 24); c.lookAt(0, .6, 0); return out(s, c, 1800, 1100, .86); };
+jobs[S + 'p-wolke'] = () => shot(bin(b => { for (const [x, y, r] of [[-.9, 0, .42], [-.35, .22, .6], [.35, .16, .55], [.95, -.02, .38], [0, -.08, .5]]) b.add(K.sph(5), 0xffffff, { p: [x, y, 0], s: [r, r * .82, r * .7], ao: .06 }); }), { size: 420, ry: 0, up: .1 });
 window.jobs = Object.keys(jobs); window.run = k => jobs[k](); window.ready = true;
 </script>

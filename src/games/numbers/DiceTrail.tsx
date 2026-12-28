@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as T from 'three';
 import * as K from '../../world3d/kit.js';
+import { kid, kidIdle } from '../../world3d/kid.js';
 import { GIFTS } from '../../world3d/models.js';
 import type { GameProps } from '../../engine/registry';
 import { NUM, say, sfx } from '../../engine/audio';
@@ -23,7 +24,7 @@ class Trail {
     const end = this.stones[n - 1], [dx, dz] = xz(0, sn.h / 2 + 2.5); this.dieHome.set(dx, .66, dz); L.keep(dx, dz, 1.9); L.keep(dx - 1, dz - 1, 1); const out = (x: number, z: number) => { const v = (x + z) * .7071; return v > -sn.h / 2 - 1.2 || L.hides(x, z, .6); }; for (const v of this.stones) L.see(v.x, v.z, .6, 2.6);
     const fu = sn.pts[sn.pts.length - 1][0] > 0 ? 1.25 : -1.25, [fx, fz] = xz((end.x - end.z) * .7071 + fu, (end.x + end.z) * .7071); L.keep(fx, fz, .7); L.see(fx, fz, .5, 2.6);
     const A = Math.max(9, sn.w, sn.h + 3); L.scatter(40, .55, [0, 0, A], (x, y, z, R) => { if (!L.hides(x, z, .6) || !out(x, z)) K.tree(b, x, y, z, R, .8 + R() * .4); }); L.scatter(46, .35, [0, 0, A], (x, y, z, R) => K.bush(b, x, y, z, R, .8 + R() * .4)); L.scatter(20, .3, [0, 0, A], (x, y, z, R) => K.rock(b, x, y, z, R)); L.scatter(120, .1, [0, 0, A], (x, y, z, R) => K.flower(b, x, y, z, R, .8), false); L.scatter(150, .1, [0, 0, A], (x, y, z, R) => K.tuft(b, x, y, z, R), false); s.add(b.build(this.mat, this.mat));
-    this.pal = K.buddy(p.buddies[0], this.mat); this.pal.scale.setScalar(1.15); this.pal.position.copy(this.stones[0]); this.pal.rotation.y = .72; this.friend = K.buddy(p.buddies[1], this.mat); this.friend.scale.setScalar(1.15); this.friend.userData.i = 1; this.friend.position.set(fx, .01, fz); this.friend.rotation.y = .72; this.die = dieMesh(this.mat); this.die.position.copy(this.dieHome); this.die.quaternion.copy(this.rest(5)); s.add(this.pal, this.friend, this.die);
+    this.pal = kid(p.look, this.mat); this.pal.scale.setScalar(1.3); this.pal.position.copy(this.stones[0]); this.pal.rotation.y = .72; this.friend = K.buddy(p.buddies[0], this.mat); this.friend.scale.setScalar(1.15); this.friend.userData.i = 1; this.friend.position.set(fx, .01, fz); this.friend.rotation.y = .72; this.die = dieMesh(this.mat); this.die.position.copy(this.dieHome); this.die.quaternion.copy(this.rest(5)); s.add(this.pal, this.friend, this.die);
     this.size(); this.ro = new ResizeObserver(() => this.size()); this.ro.observe(par); this.raf = requestAnimationFrame(this.tick);
   }
   rest(v: number) { return new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), .35).multiply(new T.Quaternion().setFromUnitVectors(new T.Vector3(...UP[v]), new T.Vector3(0, 1, 0))); }
@@ -33,7 +34,7 @@ class Trail {
   async hop(to: number, high = .8, sec = .42) { const a = this.pal.position.clone(), b = this.stones[to], yaw = Math.atan2(b.x - a.x, b.z - a.z), y0 = this.pal.rotation.y, d = Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0)); await this.run(sec, t => { this.pal.position.lerpVectors(a, b, t); this.pal.userData.lift = Math.sin(t * Math.PI) * high; this.pal.rotation.y = y0 + d * Math.min(1, t * 2); }); this.at = to; }
   async face() { const y0 = this.pal.rotation.y, d = Math.atan2(Math.sin(.72 - y0), Math.cos(.72 - y0)); await this.run(.25, t => { this.pal.rotation.y = y0 + d * t; }); }
   async take(i: number) { const m = this.extras[i]; if (!m) return; delete this.extras[i]; const y = m.position.y; await this.run(.7, t => { m.position.y = y + t * 1.6; m.rotation.y = t * 6; m.scale.setScalar(1 + Math.sin(t * Math.PI) * .5 - t * .98); }); this.scene.remove(m); }
-  tick = (t: number) => { if (this.dead) return; this.raf = requestAnimationFrame(this.tick); if (document.hidden) { this.last = 0; return; } const raw = this.last ? (t - this.last) / 1000 : .016, dt = Math.min(.05, raw), anim = Math.min(.4, raw); this.last = t; this.anims = this.anims.filter(f => !f(anim)); K.idle(this.pal, t / 1000, dt); K.idle(this.friend, t / 1000, dt); this.gl.render(this.scene, this.cam); };
+  tick = (t: number) => { if (this.dead) return; this.raf = requestAnimationFrame(this.tick); if (document.hidden) { this.last = 0; return; } const raw = this.last ? (t - this.last) / 1000 : .016, dt = Math.min(.05, raw), anim = Math.min(.4, raw); this.last = t; this.anims = this.anims.filter(f => !f(anim)); kidIdle(this.pal, t / 1000, dt); K.idle(this.friend, t / 1000, dt); this.gl.render(this.scene, this.cam); };
   hitsDie(x: number, y: number) { const r = this.el.getBoundingClientRect(), v = this.die.position.clone().project(this.cam); return Math.hypot((v.x + 1) / 2 * r.width - x + r.left, (1 - v.y) / 2 * r.height - y + r.top) < Math.max(54, r.height * .12); }
   dispose() { this.dead = true; cancelAnimationFrame(this.raf); this.ro.disconnect(); this.scene.traverse(o => { if (o instanceof T.Mesh) o.geometry.dispose(); }); this.gl.dispose(); }
 }

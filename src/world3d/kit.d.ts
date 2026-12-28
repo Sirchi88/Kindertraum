@@ -15,3 +15,5 @@ export const tree: Plant, bush: Plant, flower: Plant, rock: Plant; export functi
 export function shroom(b: Bin, x: number, y: number, z: number, s?: number, col?: number, glow?: number): void; export function lantern(b: Bin, x: number, y: number, z: number): void;
 export const HOUSES: Record<string, (b: Bin, R: Rnd) => void>; export const ANIMALS: Record<'sheep' | 'pig' | 'hen', (b: Bin, x: number, y: number, z: number, ry: number, s?: number) => void>;
 export function buddy(kind: string, mat: T.Material): T.Group; export function idle(p: T.Group, s: number, dt: number): void;
+
+export const lathe: (p: Pts, n?: number) => T.BufferGeometry; export const tube: (p: number[][], r: number, n?: number, closed?: boolean) => T.BufferGeometry;

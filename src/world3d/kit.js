@@ -133,15 +133,15 @@ export function lantern(b, x, y, z) { b.add(cyl(.045, .07, 1.15, 8), C.wood2, { 
 const jit = (c, R, a = .05) => new T.Color(c).offsetHSL((R() - .5) * .015, 0, (R() - .5) * a * 2);
 const archS = (w, h) => { const s = new T.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h - w / 2); s.absarc(0, h - w / 2, w / 2, 0, Math.PI); return s; };
 const arch = (w, h, d) => memo(['a', w, h, d].join(), () => new T.ExtrudeGeometry(archS(w, h), { depth: d, bevelThickness: .03, bevelSize: .03, bevelSegments: 2, curveSegments: 9 }));
-function door(b, x, z, w = .62, h = .95, col = C.wood) {
+export function door(b, x, z, w = .62, h = .95, col = C.wood) {
   b.add(arch(w + .22, h + .13, .1), C.wood2, { p: [x, 0, z - .03], ao: .1 }); b.add(arch(w, h, .1), col, { p: [x, .02, z + .05] });
   for (const u of [-.17, .17]) b.add(box(.025, h * .72, .02, .008), C.wood2, { p: [x + u * w * 1.1, h * .4, z + .185], ao: 0 });
   b.add(sph(2), C.straw, { p: [x + w * .3, h * .44, z + .22], s: .045, ao: 0 }); b.add(box(w + .4, .12, .4, .05), C.slab, { p: [x, .05, z + .3] });
 }
-function win(b, x, y, z, s = 1, ry = 0) { b.at(x, y, z, ry, s, b => { b.add(arch(.46, .54, .08), C.wood, { p: [0, -.27, -.02], ao: .1 }); b.add(arch(.32, .4, .06), 0xffe2a0, { p: [0, -.2, .05], glow: 1, ao: 0 }); b.add(box(.035, .42, .03, .01), C.wood, { p: [0, 0, .15], ao: 0 }); b.add(box(.34, .035, .03, .01), C.wood, { p: [0, -.02, .15], ao: 0 }); b.add(box(.56, .08, .18, .03), C.wood2, { p: [0, -.3, .1] }); }); }
-function flowerbox(b, x, y, z, R) { b.add(box(.54, .15, .2, .05), C.terra2, { p: [x, y, z] }); for (let i = 0; i < 4; i++) flower(b, x - .19 + i * .125, y, z, R, .7); }
-function chimney(b, x, y, z, h = .8) { for (let i = 0; i < 3; i++) b.add(box(.36, h / 3 + .02, .36, .07), i % 2 ? 0xc9875a : 0xd89a68, { p: [x, y + (i + .5) * h / 3, z], r: [0, i * .08, 0] }); b.add(box(.48, .14, .48, .06), C.terra, { p: [x, y + h + .04, z] }); }
-function gable(b, R, { w, d, h, rise, wall, roof = C.terra, over = .24, plank }) {
+export function win(b, x, y, z, s = 1, ry = 0) { b.at(x, y, z, ry, s, b => { b.add(arch(.46, .54, .08), C.wood, { p: [0, -.27, -.02], ao: .1 }); b.add(arch(.32, .4, .06), 0xffe2a0, { p: [0, -.2, .05], glow: 1, ao: 0 }); b.add(box(.035, .42, .03, .01), C.wood, { p: [0, 0, .15], ao: 0 }); b.add(box(.34, .035, .03, .01), C.wood, { p: [0, -.02, .15], ao: 0 }); b.add(box(.56, .08, .18, .03), C.wood2, { p: [0, -.3, .1] }); }); }
+export function flowerbox(b, x, y, z, R) { b.add(box(.54, .15, .2, .05), C.terra2, { p: [x, y, z] }); for (let i = 0; i < 4; i++) flower(b, x - .19 + i * .125, y, z, R, .7); }
+export function chimney(b, x, y, z, h = .8) { for (let i = 0; i < 3; i++) b.add(box(.36, h / 3 + .02, .36, .07), i % 2 ? 0xc9875a : 0xd89a68, { p: [x, y + (i + .5) * h / 3, z], r: [0, i * .08, 0] }); b.add(box(.48, .14, .48, .06), C.terra, { p: [x, y + h + .04, z] }); }
+export function gable(b, R, { w, d, h, rise, wall, roof = C.terra, over = .24, plank }) {
   const s = new T.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(0, h + rise); s.lineTo(-w / 2, h); s.closePath();
   const g = new T.ExtrudeGeometry(s, { depth: d - .1, bevelThickness: .05, bevelSize: .05, bevelSegments: 2 }); g.translate(0, 0, -d / 2 + .05); b.add(g, wall, { ao: .4 });
   if (plank) for (let i = 0; i < 7; i++) { const x = (i / 6 - .5) * w * .94, t = h + rise * (1 - Math.abs(x) / (w / 2)) - .08; b.add(box(.035, 1, .03, .01), plank, { p: [x, t / 2, d / 2 + .05], s: [1, t, 1], ao: 0 }); b.add(box(.03, h, .035, .01), plank, { p: [w / 2 + .05, h / 2, x * d / w], ao: 0 }); }
