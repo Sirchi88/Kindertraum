@@ -34,7 +34,7 @@ export const freshSave = (): Save => ({
   settings: { music: .35, sfx: .7, voice: 1, light: 'auto', playMinutes: 0, moveAfter: 0, moveFor: 2, moveMusic: true, tracks: [] }
 });
 /** Früher gab es zwei Kuscheltiere: Das erste bleibt Begleiter, die Kleidung aller bleibt erhalten. */
-const merge = (f: Profile, o?: Partial<Profile> & { buddies?: BuddyKind[] }): Profile => ({ ...f, ...o, buddy: o?.buddy ?? o?.buddies?.[0] ?? f.buddy, wins: o?.wins ?? [], look: fixLook(o?.look, f.look), home: { ...f.home, ...o?.home, style: { ...f.home.style, ...o?.home?.style } } });
+const merge = (f: Profile, o?: Partial<Profile> & { buddies?: BuddyKind[] }): Profile => ({ ...f, ...o, buddy: [o?.buddy, o?.buddies?.[0]].find(k => BUDDIES.some(b => b[0] === k)) ?? f.buddy, wins: o?.wins ?? [], look: fixLook(o?.look, f.look), home: { ...f.home, ...o?.home, style: { ...f.home.style, ...o?.home?.style } } });
 /** Ergänzt ältere Spielstände um neue Felder, ohne Vorhandenes zu verlieren. */
 export function mergeSave(old: Partial<Save> | undefined): Save {
   const f = freshSave(); if (!old) return f;

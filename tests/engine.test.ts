@@ -6,9 +6,11 @@ import { eveningStart, isEvening, sunset } from '../src/engine/evening';
 import { GIFTS } from '../src/world3d/models.js';
 import { piece, ROOM, YARD } from '../src/world3d/furniture.js';
 import { fixLook, LOOKS, surprise } from '../src/world3d/look';
-import { available, GIFT_KEYS, GIFT_NAMES, giftImg, offer, ROOM_NAMES, STARTER, YARD_NAMES } from '../src/engine/rewards';
+import { available, GIFT_KEYS, GIFT_NAMES, giftImg, offer, offerWear, ROOM_NAMES, STARTER, YARD_NAMES } from '../src/engine/rewards';
 import { GAMES, HOUSE_INFO } from '../src/engine/registry';
-import { mergeSave } from '../src/storage/state';
+import { BUDDIES, mergeSave, STAR_CARD } from '../src/storage/state';
+import { locked, WINS, wearing } from '../src/world3d/look';
+import { ANCHOR_SOUNDS, LETTERS, SOUNDS, spell, SWINGS, SYLLABLES, WORDS } from '../src/games/school/letters';
 import { columns, deal, PAIRS } from '../src/games/forest/memoryLogic';
 import { edges, GRID } from '../src/games/forest/puzzleLogic';
 import { snake, specials, STONES, target } from '../src/games/numbers/diceLogic';
@@ -47,9 +49,23 @@ describe('Spiele', () => {
   it('es gibt genug Motive für jede Stufe', () => { expect(MOTIFS.filter(m => m.min === 1).length).toBeGreaterThanOrEqual(5); });
 });
 
-describe('Alle 56 Spiele', () => {
-  it('Nummern 1 bis 56 lückenlos, acht je Dorfhaus, vier bei den Großeltern, jedes hat eine eigene Mechanik oder Szene', () => { expect(GAMES.map(g => g.no)).toEqual([...Array(56)].map((_, i) => i + 1)); for (const h of Object.keys(HOUSE_INFO)) expect(GAMES.filter(g => g.house === h).length, h).toBe(h === 'pommes' || h === 'lippenstift' ? 4 : 8); expect(GAMES.filter(g => !g.view).map(g => g.id)).toEqual(['meinhaus']); expect(new Set(GAMES.map(g => g.id)).size).toBe(56); });
+describe('Alle 74 Spiele', () => {
+  it('Nummern 1 bis 74 lückenlos, acht je Dorfhaus, vier bei Großeltern, Strand, Luna und Malik, sechs in der Schule, jedes hat eine eigene Mechanik oder Szene', () => { expect(GAMES.map(g => g.no)).toEqual([...Array(74)].map((_, i) => i + 1)); for (const h of Object.keys(HOUSE_INFO)) expect(GAMES.filter(g => g.house === h).length, h).toBe(['pommes', 'lippenstift', 'strand', 'luna', 'malik'].includes(h) ? 4 : h === 'schule' ? 6 : 8); expect(GAMES.filter(g => !g.view).map(g => g.id)).toEqual(['meinhaus']); expect(new Set(GAMES.map(g => g.id)).size).toBe(74); });
   it('jedes im Quelltext genannte Bild ist vorhanden', () => { const dir = 'src/games', miss: string[] = []; for (const f of readdirSync(dir, { recursive: true }) as string[]) { if (!/tsx?$/.test(f)) continue; for (const m of readFileSync(`${dir}/${f}`, 'utf8').matchAll(/'((?:[aghkmpqwz]|korb)-[a-z]+|e-[a-z]+-[a-z]+|i-[a-z]+-(?:rot|gelb|blau|gruen))'/g)) if (!existsSync(`public/sprites/${m[1]}.webp`) && !existsSync(`public/scenes/${m[1]}.webp`)) miss.push(f + ': ' + m[1]); } expect(miss).toEqual([]); });
   it('jede Zeichenvorlage-Stufe hat genug Auswahl', () => { for (let l = 1; l <= 5; l++) expect(TRACES.filter(t => t.min <= l).length).toBeGreaterThanOrEqual(2); });
   it('jede Geschichte hat fünf vollständige Seiten, und die richtige Antwort kommt darin vor', () => { for (const s of STORIES) { expect(s.pages.length, s.id).toBe(5); const seen = s.pages.flatMap(p => [p.act.k, p.act.do === 'tippen' ? p.act.to : '', ...p.items.map(i => i.k)]); for (const p of s.pages) expect(existsSync(`public/scenes/bg-${p.back}.webp`), p.back).toBe(true); expect(s.quiz.length).toBe(2); for (const q of s.quiz) { expect(seen).toContain(q.right); expect(q.wrong.length).toBe(3); for (const w of q.wrong) expect(seen, `${s.id}: ${w}`).not.toContain(w); } } });
+});
+describe('Kleidung und Kuscheltier', () => {
+  it('aus zwei Kuscheltieren wird eines, Kleidung und Geschenke bleiben', () => { const s = mergeSave({ profiles: { malia: { buddies: ['kiko', 'tuki'], outfits: { kiko: { hals: 'schal' } }, gifts: ['rose'] }, nele: { buddies: ['gibtsnicht'] } }, settings: { voice: .5 } } as never); expect(s.profiles.malia.buddy).toBe('kiko'); expect(s.profiles.malia.outfits.kiko).toEqual({ hals: 'schal' }); expect(s.profiles.malia.wins).toEqual([]); expect(BUDDIES.map(b => b[0])).toContain(s.profiles.nele.buddy); expect(s.settings.voice).toBe(.5); expect(s.settings.moveAfter).toBe(0); expect(s.settings.tracks).toEqual([]); });
+  it('drei Preise, noch nicht gewonnen, verschiedene Arten, am Ende auch weniger', () => { const o = offerWear(WINS.slice(0, 5)); expect(o.length).toBe(3); expect(new Set(o.map(w => w.split(':')[0])).size).toBe(3); for (const w of o) expect(WINS.slice(0, 5)).not.toContain(w); expect(offerWear(WINS)).toEqual([]); expect(offerWear(WINS.slice(1))).toEqual([WINS[0]]); expect(STAR_CARD).toBeGreaterThan(2); });
+  it('Gewinne sind erst gesperrt und danach frei, Anziehen ändert nur dieses Teil', () => { for (const w of WINS) { const [k, v] = w.split(':') as [never, string]; expect(locked(k, v, []), w).toBe(true); expect(locked(k, v, [w]), w).toBe(false); const l = wearing(LOOKS.malia, w) as unknown as Record<string, string>; expect(l[k], w).toBe(v); expect(l.skin).toBe(LOOKS.malia.skin); expect(fixLook(l as never, LOOKS.nele)[k], w).toBe(v); } });
+  it('jedes Kuscheltier hat alle Bilder', () => { const wear = readdirSync('public/sprites').filter(f => f.startsWith('w-')).map(f => f.slice(2)); expect(wear.length).toBe(15); for (const [b] of BUDDIES) { for (const f of [`b-${b}.webp`, `b-${b}-schlaf.webp`, ...wear.map(w => `o-${b}-${w}`)]) expect(existsSync('public/sprites/' + f), f).toBe(true); } });
+});
+describe('Schule', () => {
+  it('jeder Buchstabe hat einen Schreibweg im Feld, Namen werden sauber zerlegt', () => { expect(Object.keys(LETTERS).length).toBe(29); for (const [c, w] of Object.entries(LETTERS)) for (const d of w) for (const m of d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)) { expect(+m[1], c).toBeGreaterThanOrEqual(0); expect(+m[1], c).toBeLessThanOrEqual(100); expect(+m[2], c).toBeGreaterThanOrEqual(-6); expect(+m[2], c).toBeLessThanOrEqual(142); } expect(spell('Malia')).toEqual(['M', 'A', 'L', 'I', 'A']); expect(spell('Zoë-Jörß 2')).toEqual(['Z', 'O', 'E', 'J', 'Ö', 'R', 'S', 'S']); expect(spell('')).toEqual([]); });
+  it('Wörter, Silben und Anlaute passen und haben Bilder', () => { const pic = (k: string) => expect(existsSync(`public/sprites/${k}.webp`), k).toBe(true); for (const [c, [w, p]] of Object.entries(WORDS)) { expect(w[0]).toBe(c); pic(p); } for (const [p, s] of SYLLABLES) { pic(p); expect(s.length).toBeLessThanOrEqual(4); } for (const n of [1, 2, 3, 4]) expect(SYLLABLES.filter(s => s[1].length === n).length).toBeGreaterThanOrEqual(3); for (const [c, l] of Object.entries(SOUNDS)) { expect(ANCHOR_SOUNDS[c][0]).toBe(c); expect(l.length).toBeGreaterThanOrEqual(4); for (const [p, w] of l) { expect(w[0]).toBe(c); pic(p); } } });
+  it('Schwungübungen bleiben auf der Tafel', () => { expect(SWINGS.length).toBe(5); for (const l of SWINGS) for (const { d } of l) for (const m of d.matchAll(/[MLC ]?(-?[\d.]+) (-?[\d.]+)(?=[MLC ]|$)/g)) { expect(+m[1]).toBeLessThanOrEqual(262); expect(+m[1]).toBeGreaterThanOrEqual(0); } });
+});
+describe('Bilder', () => {
+  it('jeder Hintergrund im Quelltext ist da, jedes Spiel hat ein Kartenbild', () => { for (const f of readdirSync('src', { recursive: true }) as string[]) if (/\.tsx?$/.test(f)) for (const m of readFileSync('src/' + f, 'utf8').matchAll(/\bbg-([a-z]+)/g)) expect(existsSync(`public/scenes/bg-${m[1]}.webp`), f + ' ' + m[0]).toBe(true); for (const g of GAMES) expect(existsSync(`public/shots/${g.id}.webp`), g.id).toBe(true); });
 });

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { img, type GameProps } from '../../engine/registry';
 import { say, sfx } from '../../engine/audio';
 import { shuffle, startDrag, useTimers } from '../../components/ui';
-import { SOUNDS } from './letters';
-const PAIRS = [['M', 'K'], ['S', 'B'], ['F', 'H'], ['T', 'L', 'M'], ['K', 'H', 'F', 'B']], EACH = [2, 3, 4, 3, 3], ANCHOR: Record<string, string> = { M: 'Maus', K: 'Käfer', S: 'Seife', B: 'Baum', F: 'Fee', H: 'Hund', T: 'Tiger', L: 'Löwe' };
+import { ANCHOR_SOUNDS as ANCHOR, SOUNDS } from './letters';
+const PAIRS = [['M', 'K'], ['S', 'B'], ['F', 'H'], ['T', 'L', 'M'], ['K', 'H', 'F', 'B']], EACH = [2, 3, 4, 3, 3];
 /** Womit fängt das Wort an? Bilder in den Ranzen mit dem passenden Buchstaben ziehen. */
 export default function FirstSound({ level, onDone, progress }: GameProps) {
   const [bags] = useState(() => { const all = level < 4 ? PAIRS[Math.floor(Math.random() * 3)] : level === 4 ? shuffle(Object.keys(SOUNDS)).slice(0, 3) : shuffle(Object.keys(SOUNDS)).slice(0, 4); return all; }), [items] = useState(() => shuffle(bags.flatMap(b => shuffle(SOUNDS[b]).slice(0, EACH[level - 1]).map(([p, w]) => ({ p, w, b }))))), [at, setAt] = useState(0), [miss, setMiss] = useState(0), [glad, setGlad] = useState(''), [wob, setWob] = useState(''), box = useRef<HTMLDivElement>(null), later = useTimers(), it = items[at];

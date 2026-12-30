@@ -4,7 +4,7 @@ import { cry, say, sfx } from '../../engine/audio';
 import { setProfile } from '../../storage/state';
 import { css, Icon, Round, startDrag, useSize, useTimers } from '../../components/ui';
 import { ANIMALS } from '../names';
-const SCENES = ['p-schafteich', 'p-hofleben', 'bg-wiese', 'bg-wald', 'bg-hof', 'bg-zimmer', 'bg-musik'], THINGS = ['p-sonne', 'p-wolke', 'p-baum', 'p-busch', 'p-regen', 'i-ballon-rot', 'i-ballon-gelb', 'i-ballon-blau', 'p-lok', 'p-wagen', 'z-zelt', 'z-baumhaus', 'z-schaukel', 'z-beet', 'z-sandkasten', 'g-sonnenblume', 'g-tulpe', 'g-pilz', 'g-windrad', 'h-kuschel', 'h-heim', 'p-laster', 'p-kuchen', 'p-erdbeere', 'i-ball-rot', 'i-stern-gelb', 'z-pferd', 'p-schirm'];
+const SCENES = ['p-schafteich', 'p-hofleben', 'bg-wiese', 'bg-wald', 'bg-hof', 'bg-kuschel', 'bg-klang'], THINGS = ['p-sonne', 'p-wolke', 'p-baum', 'p-busch', 'p-regen', 'i-ballon-rot', 'i-ballon-gelb', 'i-ballon-blau', 'p-lok', 'p-wagen', 'z-zelt', 'z-baumhaus', 'z-schaukel', 'z-beet', 'z-sandkasten', 'g-sonnenblume', 'g-tulpe', 'g-pilz', 'g-windrad', 'h-kuschel', 'h-heim', 'p-laster', 'p-kuchen', 'p-erdbeere', 'i-ball-rot', 'i-stern-gelb', 'z-pferd', 'p-schirm'];
 interface S { id: number; k: string; x: number; y: number; s: number; f: number }
 const load = (u: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
 /** Freie Stickerwelt: Hintergrund wählen, Sticker aufkleben, größer, kleiner, umdrehen. Das Bild kommt in die Galerie. */

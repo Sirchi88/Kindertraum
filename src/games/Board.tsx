@@ -12,6 +12,8 @@ export function Board({ draw, down, move, up, label, probe, className = '' }: { 
   const at = (e: PE): Pt => { const r = cv.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }, end = (e: PE) => { if (on.current !== e.pointerId) return; on.current = null; up?.(at(e), s.w, s.h); };
   return <div className={`board ${className}`} ref={box}><canvas ref={cv} role="img" aria-label={label} onPointerDown={e => { if (on.current !== null || e.button > 0) return; on.current = e.pointerId; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* schon losgelassen */ } down?.(at(e), s.w, s.h); }} onPointerMove={e => { if (on.current === e.pointerId) move?.(at(e), s.w, s.h); }} onPointerUp={end} onPointerCancel={end} /></div>;
 }
+/** Lädt Bilder vor, die erst später im Spiel auftauchen. */
+export const warm = (keys: string[]) => { for (const k of keys) pic(img(k)); };
 /** Zeichnet ein fertiges Bild mittig an (cx, cy), w breit. */
 export function stamp(x: CanvasRenderingContext2D, key: string, cx: number, cy: number, w: number, rot = 0, alpha = 1, flipY = 1) { const i = pic(key.includes('/') || key.startsWith('data:') ? key : img(key)); if (!ready(i)) return; const h = w * i.naturalHeight / i.naturalWidth; x.save(); x.globalAlpha *= alpha; x.translate(cx, cy); if (rot) x.rotate(rot); if (flipY < 0) x.scale(1, -1); x.drawImage(i, -w / 2, -h / 2, w, h); x.restore(); }
 export const shade = (x: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry = rx * .35, a = .2) => { x.fillStyle = `rgba(90,55,30,${a})`; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.fill(); };
