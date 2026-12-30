@@ -1,3 +1,4 @@
+import { WINS } from '../world3d/look';
 /** Name jedes Geschenks. Das 3D-Modell dazu steht in world3d/models.js (GIFTS). */
 export const GIFT_NAMES: Record<string, string> = { sonnenblume: 'eine Sonnenblume', tulpe: 'eine Tulpe', margerite: 'eine Margerite', glockenblume: 'eine Glockenblume', rose: 'eine Rose', pilz: 'einen Pilz', windrad: 'ein Windrad', vogelhaus: 'ein Vogelhaus', giesskanne: 'eine Gießkanne', kuerbis: 'einen Kürbis', laterne: 'eine Laterne', bank: 'eine kleine Bank' };
 /** Möbel und Gartensachen fürs eigene Haus. Die Baupläne stehen in world3d/furniture.js. */
@@ -20,3 +21,5 @@ export function offer(owned: string[], rnd: () => number = Math.random): string[
   const count = (k: string) => owned.filter(o => o === k).length;
   return GIFT_KEYS.map(k => ({ k, o: count(k) + rnd() * .9 })).sort((a, b) => a.o - b.o).slice(0, 3).map(x => x.k);
 }
+/** Drei Kleidungsstücke, die das Kind noch nicht gewonnen hat, möglichst verschiedene Arten. */
+export function offerWear(wins: string[], rnd: () => number = Math.random): string[] { const left = WINS.filter(w => !wins.includes(w)).map(w => ({ w, r: rnd() })).sort((a, b) => a.r - b.r).map(x => x.w), out: string[] = []; for (const w of left) if (out.length < 3 && !out.some(o => o.split(':')[0] === w.split(':')[0])) out.push(w); for (const w of left) if (out.length < 3 && !out.includes(w)) out.push(w); return out; }

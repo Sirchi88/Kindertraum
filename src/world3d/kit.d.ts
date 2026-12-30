@@ -17,3 +17,4 @@ export const HOUSES: Record<string, (b: Bin, R: Rnd) => void>; export const ANIM
 export function buddy(kind: string, mat: T.Material): T.Group; export function idle(p: T.Group, s: number, dt: number): void;
 
 export const lathe: (p: Pts, n?: number) => T.BufferGeometry; export const tube: (p: number[][], r: number, n?: number, closed?: boolean) => T.BufferGeometry;
+export function bridge(b: Bin, x: number, y: number, z: number, ry: number, len?: number): void;

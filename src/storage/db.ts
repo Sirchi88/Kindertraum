@@ -14,6 +14,9 @@ export async function dbGet<T>(key: string): Promise<T | undefined> {
   try { return await run('readonly', s => s.get(key)) as T | undefined; }
   catch { try { return JSON.parse(localStorage.getItem(NAME + ':' + key) ?? 'null') ?? undefined; } catch { return undefined; } }
 }
+/** Große Dateien wie eigene Lieder. Meldet, ob das Speichern geklappt hat. */
+export async function dbPutFile(key: string, file: Blob): Promise<boolean> { try { await run('readwrite', s => s.put(file, key)); return (await run<number>('readonly', s => s.count(key))) > 0; } catch { return false; } }
+export async function dbDelete(key: string): Promise<void> { try { await run('readwrite', s => s.delete(key) as IDBRequest<undefined>); } catch { /* war nicht gespeichert */ } }
 export async function dbSet(key: string, value: unknown): Promise<void> {
   try { await run('readwrite', s => s.put(value, key)); }
   catch { try { localStorage.setItem(NAME + ':' + key, JSON.stringify(value)); } catch { /* Gerät ohne Speicher: Spielstand gilt nur für diese Sitzung */ } }

@@ -7,7 +7,7 @@ import { Rub } from './Care';
 import type { Outfit } from '../../storage/state';
 const ASK = ['Der Wecker klingelt! Tippe dein Kuscheltier wach.', 'Guten Morgen! Wasch die Flecken mit dem Schwamm weg.', 'Jetzt Zähne putzen. Immer schön hin und her.', 'Was möchte dein Kuscheltier heute anziehen?'];
 export default function Morning({ profile, level, onDone, progress }: GameProps) {
-  const [step, setStep] = useState(0), [taps, setTaps] = useState(0), [who] = useState(() => profile.buddies[(profile.skills.morgen?.played ?? 0) % 2]), [fit, setFit] = useState<Outfit>({}), [wear] = useState(() => shuffle(WARDROBE).slice(0, level < 3 ? 3 : 5)), later = useTimers(), need = level < 3 ? 3 : 5;
+  const [step, setStep] = useState(0), [taps, setTaps] = useState(0), who = profile.buddy, [fit, setFit] = useState<Outfit>({}), [wear] = useState(() => shuffle(WARDROBE).slice(0, level < 3 ? 3 : 5)), later = useTimers(), need = level < 3 ? 3 : 5;
   const [mud] = useState(() => shuffle([{ x: 36, y: 34 }, { x: 64, y: 30 }, { x: 50, y: 72 }, { x: 30, y: 64 }, { x: 70, y: 66 }, { x: 42, y: 88 }]).slice(0, level + 2));
   useEffect(() => { progress(step, 4); if (step) say(ASK[step]); }, [step]);
   const next = () => { sfx.win(); later(() => setStep(s => s + 1), 1000); }, wake = () => { if (taps >= need) return; const t = taps + 1; setTaps(t); sfx.hop(t); if (t === need) { say('Gäääähn. Guten Morgen!'); next(); } };

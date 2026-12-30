@@ -1,24 +1,30 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { GAMES, HOUSE_INFO } from '../engine/registry';
 import { eveningStart } from '../engine/evening';
-import { NUM, say, sfx } from '../engine/audio';
+import { say, sfx } from '../engine/audio';
 import { resetProfile, setProfile, setSettings, useSave, type ProfileId } from '../storage/state';
-import { Buddy, Round } from '../components/ui';
-/** Kleine Aufgabe für Erwachsene. Zahlen stehen als Wörter da, damit Zahlenkenntnis allein nicht reicht. */
-export function Gate({ onPass, onClose }: { onPass: () => void; onClose: () => void }) {
-  const [[a, b], setQ] = useState(() => [6 + Math.floor(Math.random() * 4), 4 + Math.floor(Math.random() * 5)]), [v, setV] = useState('');
-  const key = (d: string) => { sfx.tap(); const n = v + d, r = String(a * b); if (n.length < r.length) return setV(n); if (n === r) onPass(); else { setV(''); setQ([6 + Math.floor(Math.random() * 4), 4 + Math.floor(Math.random() * 5)]); } };
-  return <div className="gate" role="dialog" aria-label="Nur für Eltern"><div className="card"><h2>Nur für Eltern</h2><p>Wie viel ist {NUM[a]} mal {NUM[b]}?</p><output>{v || '…'}</output><div className="pad">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => <button type="button" key={d} onClick={() => key(String(d))}>{d}</button>)}<Round icon="back" label="Abbrechen" tone="quiet" onClick={onClose} /><button type="button" onClick={() => key('0')}>0</button></div></div></div>;
-}
+import { addTracks, removeTrack, setTrack } from '../engine/tracks';
+import { Buddy, Icon, Round } from '../components/ui';
 const Slide = ({ id, label, value, set, done }: { id: string; label: string; value: number; set: (n: number) => void; done?: () => void }) => <label className="slide" htmlFor={id}><span>{label}</span><input id={id} type="range" min="0" max="1" step=".05" value={value} onChange={e => set(+e.target.value)} onPointerUp={done} /><output>{value ? Math.round(value * 100) + ' %' : 'Aus'}</output></label>;
 const Pick = <T extends string | number>({ label, value, opts, set }: { label: string; value: T; opts: [T, string][]; set: (v: T) => void }) => <fieldset className="pick"><legend>{label}</legend>{opts.map(([v, n]) => <button type="button" key={v} aria-pressed={v === value} onClick={() => set(v)}>{n}</button>)}</fieldset>;
+/** Eigene Musik der Eltern: Dateien auswählen und festlegen, wo sie laufen. */
+function Songs() {
+  const { settings: { tracks } } = useSave(), pick = useRef<HTMLInputElement>(null), [busy, setBusy] = useState(false), [bad, setBad] = useState<string[]>([]);
+  const add = async (l: FileList | null) => { if (!l?.length) return; setBusy(true); setBad([]); const files = [...l]; try { await navigator.storage?.persist?.(); } catch { /* freiwillig */ } setBad(await addTracks(files)); setBusy(false); if (pick.current) pick.current.value = ''; };
+  return <section className="songs"><h2>Eigene Musik</h2><p>{tracks.length ? 'Diese Lieder laufen statt der eingebauten Spieluhr.' : 'Ohne eigene Lieder spielt im Menü und in der Pause eine ganz leise Spieluhr.'} Die Dateien bleiben nur auf diesem Gerät.</p>
+    {tracks.map(t => <div className="song" key={t.id}><b>{t.name}</b><button type="button" className="round quiet" aria-label={`${t.name} entfernen`} onClick={() => { sfx.soft(); void removeTrack(t); }}><Icon n="trash" /></button><span>{([['menu', 'Menü'], ['dorf', 'Insel'], ['pause', 'Pause']] as const).map(([k, n]) => <button type="button" key={k} aria-pressed={t[k]} onClick={() => { sfx.tap(); setTrack(t.id, { [k]: !t[k] }); }}>{n}</button>)}</span></div>)}
+    <input ref={pick} type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" multiple hidden aria-label="Musikdateien" onChange={e => void add(e.target.files)} /><button type="button" className="big" disabled={busy} onClick={() => pick.current?.click()}><Icon n="note" />{busy ? 'Wird gespeichert …' : 'Lieder auswählen'}</button>
+    {bad.length > 0 && <p role="status">Das hat nicht geklappt: {bad.join(', ')}. Vielleicht ist es keine Musikdatei, oder der Speicher ist voll.</p>}</section>;
+}
 export function Parents({ onClose }: { onClose: () => void }) {
   const { profiles, settings: s } = useSave(), [ask, setAsk] = useState<ProfileId>(), e = eveningStart(new Date()), clock = `${Math.floor(e)}:${String(Math.floor(e % 1 * 60)).padStart(2, '0')}`;
-  return <main className="parents"><header><Round icon="back" label="Zurück" onClick={onClose} /><h1>Elternbereich</h1></header>
-    <section><h2>Tag und Laternenabend</h2><Pick label="Licht im Dorf" value={s.light} opts={[['auto', 'Automatisch'], ['tag', 'Immer Tag'], ['abend', 'Immer Laternen']]} set={light => setSettings({ light })} /><p>Automatisch heißt: Laternen ab Sonnenuntergang, spätestens ab 19 Uhr, bis 6:30 Uhr. Heute gehen sie um {clock} Uhr an.</p></section>
+  return <main className="parents"><header><Round icon="close" label="Zurück" onClick={onClose} /><h1>Erwachsene</h1></header>
+    <section><h2>Tag und Laternenabend</h2><Pick label="Licht auf der Insel" value={s.light} opts={[['auto', 'Automatisch'], ['tag', 'Immer Tag'], ['abend', 'Immer Laternen']]} set={light => setSettings({ light })} /><p>Automatisch heißt: Laternen ab Sonnenuntergang, spätestens ab 19 Uhr, bis 6:30 Uhr. Heute gehen sie um {clock} Uhr an.</p></section>
     <section><h2>Ton</h2><Slide id="v-music" label="Musik" value={s.music} set={music => setSettings({ music })} /><Slide id="v-sfx" label="Geräusche" value={s.sfx} set={x => setSettings({ sfx: x })} done={sfx.drop} /><Slide id="v-voice" label="Stimme" value={s.voice} set={voice => setSettings({ voice })} done={() => say('So klingt die Stimme.')} /></section>
-    <section><h2>Spielzeit</h2><Pick label="Pause vorschlagen nach" value={s.playMinutes} opts={[[0, 'Nie'], [15, '15 Min.'], [30, '30 Min.'], [45, '45 Min.']]} set={playMinutes => setSettings({ playMinutes })} /><p>Ein laufendes Spiel darf immer zu Ende gespielt werden.</p></section>
-    {(['malia', 'nele'] as const).map(id => { const p = profiles[id], played = GAMES.filter(g => p.skills[g.id]); return <section key={id}><h2><Buddy kind={p.buddies[0]} /><Buddy kind={p.buddies[1]} />{p.name}</h2>
+    <Songs />
+    <section><h2>Bewegungspause</h2><Pick label="Bewegen nach" value={s.moveAfter} opts={[[0, 'Nie'], [10, '10 Min.'], [15, '15 Min.'], [20, '20 Min.'], [30, '30 Min.']]} set={moveAfter => setSettings({ moveAfter })} />{s.moveAfter > 0 && <><Pick label="Dauer der Pause" value={s.moveFor} opts={[[1, '1 Min.'], [2, '2 Min.'], [3, '3 Min.'], [5, '5 Min.']]} set={moveFor => setSettings({ moveFor })} /><Pick label="Musik in der Pause" value={s.moveMusic ? 'an' : 'aus'} opts={[['an', 'Mit Musik'], ['aus', 'Ohne Musik']]} set={v => setSettings({ moveMusic: v === 'an' })} /></>}<p>Das laufende Spiel darf noch fertig gespielt werden. Dann macht die eigene Figur Übungen vor, und danach geht es weiter. Zum Abbrechen das Zeichen unten zwei Sekunden gedrückt halten.</p></section>
+    <section><h2>Spielzeit</h2><Pick label="Schluss für heute nach" value={s.playMinutes} opts={[[0, 'Nie'], [15, '15 Min.'], [30, '30 Min.'], [45, '45 Min.']]} set={playMinutes => setSettings({ playMinutes })} /><p>Dann wird das Kuscheltier müde. Ein laufendes Spiel darf immer zu Ende gespielt werden. Weiter geht es nur mit langem Drücken.</p></section>
+    {(['malia', 'nele'] as const).map(id => { const p = profiles[id], played = GAMES.filter(g => p.skills[g.id]); return <section key={id}><h2><Buddy kind={p.buddy} />{p.name}</h2>
       <label className="text" htmlFor={'name-' + id}><span>Name</span><input id={'name-' + id} maxLength={14} defaultValue={p.name} onBlur={ev => { const name = ev.target.value.trim(); if (name) setProfile(id, () => ({ name })); else ev.target.value = p.name; }} /></label>
       <Pick label="Schwierigkeit" value={p.tempo} opts={[['leicht', 'Leicht'], ['mittel', 'Mittel'], ['knifflig', 'Knifflig']]} set={tempo => setProfile(id, () => ({ tempo }))} /><p>Innerhalb dieser Stufe passt sich jedes Spiel langsam an.</p>
       {played.length ? <ul>{played.map(g => <li key={g.id}><span>{g.name}<small>{HOUSE_INFO[g.house].name}</small></span><b>{p.skills[g.id].played}× gespielt{g.levels > 1 && `, Stufe ${p.skills[g.id].level}`}</b></li>)}</ul> : <p>Noch nichts gespielt.</p>}

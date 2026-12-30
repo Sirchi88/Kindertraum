@@ -1,27 +1,36 @@
 // Alle Klänge entstehen im Gerät (Web Audio). Gesprochen wird mit der deutschen Gerätestimme.
 import { getSave } from '../storage/state';
-let ctx: AudioContext | undefined, music: GainNode, fx: GainNode, timer = 0, calm = false;
+import { ownMusic, plug, tune } from './tracks';
+let ctx: AudioContext | undefined, music: GainNode, fx: GainNode, soft: AudioNode, box: AudioNode, timer = 0, calm = false;
+/** Wo wir gerade sind. Danach richtet sich, welche Musik läuft. */
+export type Place = 'still' | 'menu' | 'dorf' | 'spiel' | 'pause';
+let place: Place = 'still';
 export function unlock() {
   if (!ctx) {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!AC) return;
     ctx = new AC(); const lim = ctx.createDynamicsCompressor(); lim.connect(ctx.destination);
-    music = ctx.createGain(); fx = ctx.createGain(); music.connect(lim); fx.connect(lim); applyVolume(); play();
+    music = ctx.createGain(); fx = ctx.createGain(); music.connect(lim); fx.connect(lim);
+    // Töne laufen durch einen sanften Filter, damit nichts klirrt
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = .3; lp.connect(fx); soft = lp;
+    const mp = ctx.createBiquadFilter(), echo = ctx.createDelay(1), back = ctx.createGain(); mp.type = 'lowpass'; mp.frequency.value = 2100; echo.delayTime.value = .33; back.gain.value = .28; mp.connect(music); mp.connect(echo).connect(back).connect(echo); back.connect(music); box = mp;
+    applyVolume(); play(); plug(ctx, lim); tune(place, calm);
   }
   if (ctx.state !== 'running') void ctx.resume();
 }
-export function applyVolume() { if (!ctx) return; const s = getSave().settings; music.gain.setTargetAtTime(s.music * .32, ctx.currentTime, .1); fx.gain.setTargetAtTime(s.sfx * .8, ctx.currentTime, .05); }
+export function applyVolume() { if (!ctx) return; const s = getSave().settings; music.gain.setTargetAtTime(s.music * .55, ctx.currentTime, .3); fx.gain.setTargetAtTime(s.sfx * .72, ctx.currentTime, .05); tune(place, calm); }
+export const setPlace = (p: Place) => { place = p; tune(p, calm); };
 export const setCalm = (c: boolean) => { calm = c; };
-export type Timbre = 'xylophon' | 'klavier' | 'glocken' | 'floete' | 'weich';
+export type Timbre = 'xylophon' | 'klavier' | 'glocken' | 'floete' | 'weich' | 'spieluhr';
 const PART: Record<Timbre, [type: OscillatorType, parts: [number, number][], attack: number, decay: number]> = {
-  xylophon: ['sine', [[1, 1], [3.93, .28], [9.2, .06]], .004, .55], klavier: ['triangle', [[1, .9], [2, .3], [3, .1]], .006, 1.1],
-  glocken: ['sine', [[1, .7], [2.01, .4], [2.76, .3], [5.4, .12]], .004, 2.2], floete: ['sine', [[1, 1], [2, .16], [3, .05]], .07, .75], weich: ['sine', [[1, 1], [2, .12]], .03, 1.6]
+  xylophon: ['sine', [[1, 1], [2, .14], [3.93, .07]], .012, .7], klavier: ['triangle', [[1, .9], [2, .18], [3, .05]], .012, 1.2],
+  glocken: ['sine', [[1, .85], [2.01, .22], [2.76, .08], [5.4, .02]], .014, 2], floete: ['sine', [[1, 1], [2, .16], [3, .05]], .07, .75], weich: ['sine', [[1, 1], [2, .08]], .04, 1.6], spieluhr: ['sine', [[1, 1], [2, .1], [4.02, .05]], .01, 2.1]
 };
 export function note(freq: number, t: Timbre = 'xylophon', vol = .5, at = 0, out?: AudioNode) {
-  if (!ctx) return; const c = ctx, [type, parts, att, dec] = PART[t], t0 = c.currentTime + at, g = c.createGain(); g.connect(out ?? fx);
+  if (!ctx) return; const c = ctx, [type, parts, att, dec] = PART[t], t0 = c.currentTime + at, g = c.createGain(); g.connect(out ?? soft);
   g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol * .5, t0 + att); g.gain.exponentialRampToValueAtTime(.0006, t0 + att + dec);
   for (const [m, a] of parts) { const o = c.createOscillator(), p = c.createGain(); o.type = type; o.frequency.value = freq * m; p.gain.value = a; o.connect(p).connect(g); o.start(t0); o.stop(t0 + att + dec + .05); }
 }
-export function thump(freq = 110, vol = .8, at = 0) { if (!ctx) return; const t0 = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(freq * 1.9, t0); o.frequency.exponentialRampToValueAtTime(freq, t0 + .09); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .38); o.connect(g).connect(fx); o.start(t0); o.stop(t0 + .4); }
+export function thump(freq = 110, vol = .8, at = 0) { if (!ctx) return; const t0 = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(freq * 1.9, t0); o.frequency.exponentialRampToValueAtTime(freq, t0 + .09); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol * .75, t0 + .012); g.gain.exponentialRampToValueAtTime(.001, t0 + .38); o.connect(g).connect(soft); o.start(t0); o.stop(t0 + .4); }
 export const hz = (semi: number) => 261.63 * 2 ** (semi / 12);
 export const SCALE = [0, 2, 4, 5, 7, 9, 11, 12];
 export const sfx = {
@@ -35,6 +44,7 @@ export const CRIES: Record<string, Cry[]> = {
   schaf: [{ d: 1, f: [330, 370, 350, 320], v: [800, 1500], trem: 9 }], kuh: [{ d: 1.5, f: [120, 165, 170, 130, 105], v: [330, 850] }], huhn: [0, .2, .4, .62].map((at, i) => ({ d: i === 3 ? .42 : .11, f: i === 3 ? [620, 980, 720] : [560, 480], v: [1100, 2300] as [number, number], at })),
   ente: [0, .28, .56].map(at => ({ d: .2, f: [300, 270, 235], v: [1150, 2100] as [number, number], at, noise: .12 })), schwein: [0, .3, .6].map(at => ({ d: .22, f: [95, 135, 85], v: [500, 1250] as [number, number], noise: .8, at, trem: 26 })), katze: [{ d: .95, f: [480, 760, 720, 520, 400], v: [950, 2300] }],
   frosch: [0, .42].map(at => ({ d: .3, f: [150, 175, 215], v: [650, 1500] as [number, number], trem: 32, at })), eule: [{ d: .28, f: [390, 400], v: [400, 800], t: 'sine', vol: 2 }, { d: .8, f: [400, 410, 340], v: [400, 800], t: 'sine', at: .48, vol: 2 }], baer: [{ d: 1.3, f: [85, 110, 95, 62], v: [320, 700], noise: .45, trem: 18 }],
+  delfin: [0, .16, .34, .46, .58].map((at, i) => ({ d: i > 1 ? .07 : .15, f: i > 1 ? [1500, 1900] : [1300, 2300, 1700], v: [1700, 2500] as [number, number], t: 'sine', at, vol: .9 })), wal: [{ d: 1.7, f: [95, 150, 120, 210, 130], v: [220, 480], t: 'sine', vol: 2.6 }, { d: .9, f: [240, 180], v: [300, 600], t: 'sine', at: 1.5, vol: 1.6 }],
   vogel: [0, .13, .3, .42].map((at, i) => ({ d: .1, f: i % 2 ? [2900, 3500, 2700] : [2500, 3300], v: [2600, 3400] as [number, number], t: 'sine', at, vol: 1.3 })), schmetterling: [0, .12].map((at, i) => ({ d: .3, f: [1050 + i * 260, 1060 + i * 260], v: [1000, 1400] as [number, number], t: 'sine', at, vol: .5 })),
   hase: [0, .15].map(at => ({ d: .09, f: [900, 1200], v: [1400, 2800] as [number, number], t: 'sine', at })), fuchs: [0, .32].map(at => ({ d: .2, f: [520, 820, 460], v: [1000, 1900] as [number, number], noise: .3, at })), igel: [0, .2, .38, .6].map(at => ({ d: .12, f: [220, 200], v: [1800, 3200] as [number, number], noise: 1.2, vol: .7, at }))
 };
@@ -61,8 +71,9 @@ export const NOISES: Record<string, (v: number) => number> = {
   glocke: v => { note(523, 'glocken', .8 * v); note(523, 'glocken', .6 * v, .6); return 1.5; }, trommel: v => { for (const t of [0, .25, .5, .62]) thump(110, 1 * v, t); return 1.1; }, klatsch: v => { gust([1700, 1200], .09, 1.6 * v, 0, .7); return .1; }, topf: v => { note(620, 'glocken', .4 * v); thump(300, .4 * v); return .4; }, rassel: v => { gust([6500, 7200], .12, .9 * v, 0, .8); return .12; }
 };
 export const noise = (k: string, v = 1): number => { if (!ctx) return 1; return NOISES[k]?.(v) ?? 1; };
-// Ruhige, selbst erzeugte Hintergrundmusik auf fünf Tönen
-function play() { let step = 0, last = 7; const penta = [0, 2, 4, 7, 9, 12, 14, 16], bass = [0, -3, -7, -5]; const loop = () => { if (ctx?.state === 'running' && !document.hidden && getSave().settings.music > 0) { const beat = step % 8, bar = Math.floor(step / 8) % 4; if (beat === 0) { note(hz(bass[bar] - 12), 'weich', .5, 0, music); note(hz(bass[bar] - 5), 'weich', .25, .02, music); } if (Math.random() < (calm ? .3 : .55) || beat === 0) { last = Math.max(0, Math.min(7, last + Math.round((Math.random() - .5) * 4))); note(hz(penta[last] - (calm ? 12 : 0)), calm ? 'weich' : 'xylophon', .3, 0, music); } step++; } timer = window.setTimeout(loop, calm ? 520 : 340); }; clearTimeout(timer); loop(); }
+// Ganz leise Spieluhr für Startmenü und Bewegungspause. Sobald eigene Lieder ausgewählt sind, schweigt sie.
+const TUNE: (number | null)[] = [7, null, 4, 0, null, 4, 9, null, 7, 4, null, null, 5, null, 2, -1, null, 2, 7, null, 5, 4, null, null, 7, null, 12, 11, null, 9, 9, null, 7, 5, null, 4, 5, null, 9, 7, null, 4, 2, null, 4, 0, null, null], ROOT = [0, 5, 7, 0, 0, 5, 7, 0];
+function play() { let i = 0; const loop = () => { const on = ctx?.state === 'running' && !document.hidden && getSave().settings.music > 0 && !ownMusic() && (place === 'menu' || (place === 'pause' && getSave().settings.moveMusic)); if (on) { const n = TUNE[i % TUNE.length], bar = Math.floor(i / 6) % 8; if (n !== null) note(hz(n + 12), 'spieluhr', .3, Math.random() * .012, box); if (i % 6 === 0) note(hz(ROOT[bar] - 12), 'weich', .28, 0, box); if (i % 6 === 3) note(hz(ROOT[bar] - 5), 'weich', .16, 0, box); i++; } else i = 0; timer = window.setTimeout(loop, on ? 330 : 500); }; clearTimeout(timer); loop(); }
 
 let voice: SpeechSynthesisVoice | undefined;
 const findVoice = () => { const v = window.speechSynthesis?.getVoices().filter(v => v.lang.replace('_', '-').startsWith('de')) ?? []; voice = v.find(x => /anna|petra|katja|premium|enhanced|natural/i.test(x.name)) ?? v.find(x => x.localService) ?? v[0]; };
@@ -75,3 +86,4 @@ export const hush = () => window.speechSynthesis?.cancel();
 const PRAISE = ['Super gemacht!', 'Das hast du toll geschafft!', 'Prima, alles fertig!', 'Wie schön!'];
 export const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 export const NUM = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'];
+export const gustOf = (v = 1) => { gust([900, 2200, 600], .5, .5 * v, .55, .7); };

@@ -1,6 +1,6 @@
 // Kamera zum Anfassen: ein Finger dreht und gleitet über die Welt, zwei Finger zoomen, drehen und schieben. Mit weichem Nachlauf.
 import * as T from 'three';
-export interface OrbitOpts { yaw?: number; up?: number; zoom?: [number, number]; roam?: number; glide?: boolean; onTap?: (x: number, y: number) => void; /** true = der Finger gehört einem Gegenstand, die Kamera bleibt stehen */ grab?: (x: number, y: number) => boolean; onDrag?: (x: number, y: number) => void; onDrop?: () => void }
+export interface OrbitOpts { yaw?: number; up?: number; zoom?: [number, number]; roam?: number; glide?: boolean; /** Neigung beim Ziehen nach oben und unten, wenn der Drehpunkt fest bleibt */ tilt?: [number, number]; onTap?: (x: number, y: number) => void; /** true = der Finger gehört einem Gegenstand, die Kamera bleibt stehen */ grab?: (x: number, y: number) => boolean; onDrag?: (x: number, y: number) => void; onDrop?: () => void }
 const near = (a: number, to: number) => to + Math.round((a - to) / (Math.PI * 2)) * Math.PI * 2;
 export class Orbit {
   yaw: number; zoom = 1; up: number; focus = new T.Vector3(); shift = [0, 0]; toYaw: number; toZoom = 1; toUp: number; toFocus = new T.Vector3(); toShift = [0, 0]; D = 20; touched = false; enabled = true;
@@ -17,7 +17,7 @@ export class Orbit {
   private move(e: PointerEvent) {
     const p = this.P.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; this.far = Math.max(this.far, Math.hypot(e.clientX - this.start.x, e.clientY - this.start.y)); if (this.held) { p.x = e.clientX; p.y = e.clientY; if (this.far > 9) this.o.onDrag?.(e.clientX, e.clientY); return; } if (this.far < 9 && this.P.size < 2) return;
     const now = performance.now(), dt = Math.max(8, Math.min(60, now - this.stamp)); this.stamp = now;
-    if (this.P.size === 1) { this.touched = true; const k = 3.6 / Math.max(320, Math.min(900, this.el.clientWidth)); this.toYaw -= dx * k; this.vy = this.vy * .6 - dx * k / dt * 1000 * .4; if (this.o.glide !== false) { this.pan(0, dy); this.vz = this.vz * .6 + dy / dt * 1000 * .4; } else this.toUp = Math.min(1.3, Math.max(.12, this.toUp + dy * .004)); p.x = e.clientX; p.y = e.clientY; return; }
+    if (this.P.size === 1) { this.touched = true; const k = 3.6 / Math.max(320, Math.min(900, this.el.clientWidth)); this.toYaw -= dx * k; this.vy = this.vy * .6 - dx * k / dt * 1000 * .4; if (this.o.glide !== false) { this.pan(0, dy); this.vz = this.vz * .6 + dy / dt * 1000 * .4; } else { const [lo, hi] = this.o.tilt ?? [.12, 1.3]; this.toUp = Math.min(hi, Math.max(lo, this.toUp + dy * .004)); } p.x = e.clientX; p.y = e.clientY; return; }
     const q = [...this.P.entries()].find(([i]) => i !== e.pointerId)![1], a0 = Math.atan2(p.y - q.y, p.x - q.x), l0 = Math.hypot(p.x - q.x, p.y - q.y), a1 = Math.atan2(e.clientY - q.y, e.clientX - q.x), l1 = Math.hypot(e.clientX - q.x, e.clientY - q.y); this.far = 99; if (l0 > 20) { this.scale(l1 / l0); this.toYaw += Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)); } if (this.o.glide !== false) this.pan(dx / 2, dy / 2); p.x = e.clientX; p.y = e.clientY;
   }
   /** Fährt weich zu einer Ansicht. Beim Drehen wird immer der kürzere Weg genommen. */
