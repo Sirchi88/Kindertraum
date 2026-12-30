@@ -10,7 +10,8 @@
     "test": "vitest run",
     "render": "node tools/render.mjs",
     "e2e": "node tools/e2e.mjs",
-    "single": "node tools/single.mjs"
+    "single": "node tools/single.mjs",
+    "shots": "node tools/shots.mjs"
   },
   "dependencies": {
     "@fontsource/baloo-2": "^6.0.1",

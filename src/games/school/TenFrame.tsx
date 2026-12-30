@@ -1,0 +1,21 @@
+import { useEffect, useState } from 'react';
+import type { GameProps } from '../../engine/registry';
+import { NUM, say, sfx } from '../../engine/audio';
+import { css, Icon, shuffle, useTimers } from '../../components/ui';
+interface Q { a: number; b: number; op: '' | '+' | '-' }
+/** Aufgaben je Stufe: legen, größer legen, plus bis 6, plus bis 10, plus und minus bis 10. */
+const make = (level: number, i: number): Q => { const r = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1)); if (level < 3) return { a: 0, b: level === 1 ? r(2, 5) : r(5, 10), op: '' }; if (level === 5 && i % 2) { const a = r(5, 10); return { a, b: r(1, 4), op: '-' }; } const a = level === 3 ? r(1, 3) : r(2, 6); return { a, b: level === 3 ? r(1, 3) : r(1, Math.min(4, 10 - a)), op: '+' }; };
+const ROUNDS = 4, sum = (q: Q) => q.op === '-' ? q.a - q.b : q.a + q.b;
+/** Das Zehnerfeld: zwei Reihen mit je fünf Plätzen. Steine legen, dazulegen oder wegnehmen. */
+export default function TenFrame({ level, onDone, progress }: GameProps) {
+  const [q, setQ] = useState(() => make(level, 0)), [i, setI] = useState(0), [on, setOn] = useState(() => q.a), [miss, setMiss] = useState(0), [ask, setAsk] = useState<number[]>([]), [ok, setOk] = useState(false), [off, setOff] = useState<number[]>([]), later = useTimers(), res = sum(q);
+  const text = (q: Q) => q.op === '+' ? `Hier liegen ${NUM[q.a]}. Leg ${q.b === 1 ? 'einen' : NUM[q.b]} dazu.` : q.op === '-' ? `Hier liegen ${NUM[q.a]}. Nimm ${q.b === 1 ? 'einen' : NUM[q.b]} weg.` : `Leg ${NUM[q.b]} Steine auf das Feld.`;
+  useEffect(() => { later(() => say(text(q), true), 1600); }, []); // eslint-disable-line
+  const tap = (k: number) => { if (ask.length || ok) return; if (k < on) { if (q.op === '+' && k < q.a) { sfx.tap(); return; } setOn(on - 1); sfx.soft(); } else { if (q.op === '-') { sfx.tap(); return; } setOn(on + 1); sfx.hop(on); say(NUM[q.op === '+' ? on + 1 - q.a : on + 1]); } };
+  const check = () => { if (on !== res) { setMiss(m => m + 1); sfx.soft(); say(on < res && q.op !== '-' ? 'Da fehlt noch etwas. Zähl noch einmal nach.' : q.op === '-' ? (on > res ? 'Nimm noch mehr weg.' : 'Das waren zu viele. Fang noch einmal an.') : 'Das sind zu viele. Tippe auf einen Stein, dann ist er wieder weg.'); if (q.op === '-' && on < res) setOn(q.a); return; } sfx.drop(); if (!q.op) return right(); const near = shuffle([res - 1, res + 1, res + 2, res - 2].filter(v => v >= 0 && v <= 10)).slice(0, 2); setAsk([res, ...near].sort((a, b) => a - b)); say(`Genau. ${NUM[q.a]} ${q.op === '+' ? 'plus' : 'minus'} ${NUM[q.b]}, wie viele sind es jetzt?`); };
+  const right = () => { setOk(true); sfx.win(); say(q.op ? `${NUM[q.a]} ${q.op === '+' ? 'plus' : 'minus'} ${NUM[q.b]} ist ${NUM[res]}. Richtig gerechnet!` : `${NUM[res]}! Super gelegt.`); progress(i + 1, ROUNDS); later(() => { if (i + 1 === ROUNDS) return onDone({ mistakes: miss }); let n = make(level, i + 1); while (n.a === q.a && n.b === q.b) n = make(level, i + 1); setQ(n); setI(i + 1); setOn(n.a); setAsk([]); setOff([]); setOk(false); say(text(n)); }, 2700); };
+  const pick = (v: number) => { if (ok || off.includes(v)) return; if (v === res) return right(); setMiss(m => m + 1); setOff(o => [...o, v]); sfx.soft(); say('Zähl die Steine auf dem Feld.'); };
+  return <div className="tens fill" data-want={res} data-on={on}><div className="chalk" aria-label={text(q)}>{q.op ? <><b className="ca">{q.a}</b><i>{q.op === '+' ? '+' : '−'}</i><b className="cb">{q.b}</b><i>=</i><b className="cr">{ok ? res : '?'}</b></> : <b className="cb">{q.b}</b>}</div>
+    <div className="frame10">{[...Array(10)].map((_, k) => <button type="button" key={k} aria-label={k < on ? 'Stein' : 'leerer Platz'} onClick={() => tap(k)}>{k < on ? <i className={q.op === '+' && k >= q.a ? 'neu' : ''} /> : q.op === '-' && k < q.a ? <em /> : null}</button>)}</div>
+    {ask.length ? <div className="blocks">{ask.map((v, k) => <button type="button" key={v} data-n={v} className={`block c${k} ${off.includes(v) ? 'off' : ''} ${ok && v === res ? 'yes' : ''}`} onClick={() => pick(v)}>{v}</button>)}</div> : <div className="row"><button type="button" className="big green" style={css({ visibility: ok ? 'hidden' : 'visible' })} disabled={on === q.a && !!q.op || !on && !q.op} onClick={check}><Icon n="check" />Fertig</button></div>}</div>;
+}

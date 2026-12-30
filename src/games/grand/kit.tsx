@@ -3,8 +3,8 @@ import { img } from '../../engine/registry';
 import type { Elder } from '../../world3d/elders.js';
 /** Ruft f bei jedem Bild auf. dt in Sekunden, nach Pausen begrenzt. */
 export function useFrame(f: (dt: number, t: number) => void) { const r = useRef(f); r.current = f; useEffect(() => { let id = 0, last = 0; const k = (t: number) => { id = requestAnimationFrame(k); const dt = last ? Math.min(.05, (t - last) / 1000) : 0; last = t; r.current(dt, t / 1000); }; id = requestAnimationFrame(k); return () => cancelAnimationFrame(id); }, []); }
-/** Eine der vier Großeltern-Figuren als Bild. */
-export const Folk = ({ who, mood = '', className = '' }: { who: Elder; mood?: '' | '-wink' | '-jubel'; className?: string }) => <img className={`folk ${className}`} src={img(`e-${who}${mood}`)} alt="" draggable={false} />;
+/** Großeltern, Luna oder Malik als Bild. */
+export const Folk = ({ who, mood = '', className = '' }: { who: Elder | 'luna' | 'malik'; mood?: '' | '-wink' | '-jubel'; className?: string }) => <img className={`folk ${className}`} src={img(`e-${who}${mood}`)} alt="" draggable={false} />;
 const pics = new Map<string, HTMLImageElement>();
 /** Bild für Zeichenflächen, wird nur einmal geladen. */
 export const pic = (url: string) => { let i = pics.get(url); if (!i) { i = new Image(); i.src = url; pics.set(url, i); } return i; };

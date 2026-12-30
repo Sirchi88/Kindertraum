@@ -59,6 +59,9 @@ jobs[S + 's-pommes'] = () => shot(bin(b => PROPS3.pommes(b)), { size: 260, ry: .
 const FL = ['spur', 'fussabdruck']; for (const k in PROPS4) jobs[S + 'n-' + k] = () => shot(bin(PROPS4[k]), { size: 320, ry: PROPS4[k].flach ? 0 : .3, up: PROPS4[k].flach ? 0 : .4, ...PROPS4[k].o });
 for (const k in FRIENDS) for (const [n, q] of [['', 'normal'], ['-wink', 'winken'], ['-jubel', 'jubel']]) jobs[S + 'e-' + k + n] = () => shot(pose(friend(k, mat), q), { ry: .18, up: .2, fix: [-.72, .72, -.12, 1.42], size: 480 });
 LK.WINS.forEach((w, i) => { jobs['../.tmp/w-' + w.replace(':', '-')] = () => kidShot(LK.wearing({ ...LK.LOOKS[i % 2 ? 'malia' : 'nele'], top: 'shirt', pants: 'kurz', extraCol: LK.CLOTH[i % 9], topCol: LK.CLOTH[(i * 5) % 9], pantsCol: LK.CLOTH[(i * 3 + 1) % 9], extra: 'ohne' }, w)); });
+jobs[S + 'e-luna-gesicht'] = () => shot(friend('luna', mat), { ry: 0, up: 0, fix: [-.52, .52, .46, 1.5], size: 760 });
+jobs[S + 'e-luna-kahl'] = () => shot(friend('luna', mat, undefined, { hair: (b, c) => { const g = new T.SphereGeometry(.345, 40, 24, 0, 6.2832, 0, 1.38); g.rotateX(-.3); b.add(g, c, { p: [0, .98, 0], ao: 0 }); } }), { ry: 0, up: 0, fix: [-.62, .62, .26, 1.5], size: 700 });
+jobs[S + 'e-luna-oben'] = () => shot(friend('luna', mat), { ry: 0, up: 9, size: 420 });
 jobs[S + 'e-oma-gesicht'] = () => shot(elder('oma-lippenstift', mat, undefined, true), { ry: 0, up: 0, fix: [-.5, .5, .7, 1.7], size: 760 });
 jobs[S + 'e-opa-gesicht'] = () => shot(elder('opa-lippenstift', mat), { ry: 0, up: 0, fix: [-.5, .5, .72, 1.72], size: 640 });
 // Zimmer: Kuschelhaus, bei Luna, Klassenzimmer
