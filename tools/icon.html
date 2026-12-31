@@ -1,0 +1,21 @@
+<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:B;font-weight:800;src:url(/node_modules/@fontsource/baloo-2/files/baloo-2-latin-800-normal.woff2)}</style><script type="module">
+// Das App-Icon: Schriftzug, davor der große Vogel mit beiden Kindern.
+import * as T from 'three'; import * as K from '/src/world3d/kit.js'; import { kid } from '/src/world3d/kid.js'; import { greatBird } from '/src/world3d/fauna.js'; import { LOOKS } from '/src/world3d/look.ts';
+const N = 1024, gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = 1.08; gl.setSize(N * 3, N * 3, false);
+const mat = K.paint(), s = new T.Scene(); s.add(new T.HemisphereLight(0xfff6ea, 0xc4b4c0, 2.3)); const d = new T.DirectionalLight(0xffe4bc, 2.6); d.position.set(-4, 9, 10); d.castShadow = true; Object.assign(d.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); d.shadow.mapSize.set(2048, 2048); d.shadow.bias = -.0006; d.shadow.normalBias = .03; s.add(d);
+const bird = greatBird(mat), G = bird.userData.G; bird.userData.flap(.36); s.add(bird); G.rotation.set(.17, 0, -.06); G.scale.setScalar(.95);
+[LOOKS.malia, LOOKS.nele].forEach((l, i) => { const k = kid(l, mat, mat), q = i ? 1 : -1, u = k.userData; k.scale.setScalar(.93); k.position.set(q * .4, .08, .02); k.rotation.x = -.14; k.rotation.y = q * .1; u.legs.forEach((g, j) => { g.rotation.x = -1.15; g.rotation.z = j ? .5 : -.5; }); u.arms[i ? 1 : 0].rotation.z = q * 1.95; u.arms[i ? 0 : 1].rotation.z = -q * .35; u.head.rotation.z = q * -.07; G.add(k); });
+const c = new T.PerspectiveCamera(2 * Math.atan(Math.tan(.15) * 1.5) * 57.2958, 1, .1, 50); c.position.set(0, 1.35, 8.2); c.lookAt(0, .82, 0);
+const cloud = (x, X, Y, r, a = 1) => { x.globalAlpha = a; x.fillStyle = '#fffaf0'; for (const [dx, dy, q] of [[-1.15, .2, .62], [-.45, -.18, .85], [.42, -.05, .95], [1.2, .24, .6], [0, .3, .8]]) { x.beginPath(); x.arc(X + dx * r, Y + dy * r, q * r, 0, 7); x.fill(); } x.globalAlpha = 1; };
+/** fit < 1: Inhalt kleiner, damit Android ihn rund ausschneiden kann */
+const paint = (fit = 1) => { const o = document.createElement('canvas'); o.width = o.height = N; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high';
+  const g = x.createLinearGradient(0, 0, 0, N); g.addColorStop(0, '#4fa9c2'); g.addColorStop(.5, '#8fd0d2'); g.addColorStop(.8, '#fbe3b4'); g.addColorStop(1, '#f6c06f'); x.fillStyle = g; x.fillRect(0, 0, N, N);
+  x.save(); x.translate(N / 2, N / 2); x.scale(fit, fit); x.translate(-N / 2, -N / 2);
+  const r = x.createRadialGradient(512, 560, 60, 512, 560, 560); r.addColorStop(0, '#fff3cfcc'); r.addColorStop(1, '#fff3cf00'); x.fillStyle = r; x.fillRect(-200, -200, 1424, 1424);
+  cloud(x, 60, 905, 120); cloud(x, 965, 915, 125); cloud(x, 512, 1010, 130);
+  x.font = '800 322px B'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; const w = x.measureText('Asobia').width, k = 900 / w; x.save(); x.translate(512, 366); x.scale(k, k * 1.12);
+  for (let i = 20; i > 0; i--) { x.lineWidth = 30; x.strokeStyle = x.fillStyle = '#a8452f'; x.strokeText('Asobia', 0, i); } x.lineWidth = 30; x.strokeStyle = '#d2603f'; x.strokeText('Asobia', 0, 0); x.fillStyle = '#fff6e2'; x.fillText('Asobia', 0, 0); x.restore();
+  x.shadowColor = '#3a204055'; x.shadowBlur = 26; x.shadowOffsetY = 10; x.drawImage(gl.domElement, -N * .25, 2 - N * .25, N * 1.5, N * 1.5); x.restore(); return o; };
+await document.fonts.load('800 100px B', 'Asobia'); gl.render(s, c);
+window.icon = (size, fit) => { let o = paint(fit); while (o.width / 2 >= size) { const h = document.createElement('canvas'); h.width = h.height = o.width / 2; const x = h.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(o, 0, 0, h.width, h.width); o = h; } if (o.width !== size) { const h = document.createElement('canvas'); h.width = h.height = size; const x = h.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(o, 0, 0, size, size); o = h; } return o.toDataURL('image/png'); }; window.ready = true;
+</script>

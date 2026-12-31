@@ -13,6 +13,7 @@ Die App hieß früher „Kindertraum“. Der Speicher auf dem Gerät heißt weit
 | `npm test` | Tests der Spiellogik |
 | `npm run e2e` | Spielt nach dem Build jedes Spiel im echten Browser durch (`-- memory\|puzzle` = nur diese, `QUER=1` = Querformat, `LEVEL=5` = Stufe, `W=1` = ein Browserfenster statt zwei) |
 | `npm run shots` | Fotografiert nach dem Build jedes Spiel für die Auswahlkarten (`public/shots/`), danach noch einmal bauen |
+| `npm run icon` | Zeichnet das App-Icon neu: Schriftzug, Vogel und beide Kinder (`tools/icon.html`) |
 | `npm run pages` | Baut die App und legt sie in `docs/` ab. GitHub Pages liefert diesen Ordner aus, nach dem Pushen ist die neue Fassung online |
 | `npm run single` | Packt alles in eine einzige HTML-Datei (`.tmp/kindertraum.html`) zum Anschauen |
 | `npm run render` | Rendert alle Spielgrafiken aus den 3D-Modellen (`-- 'a-'` = nur Tiere) |
