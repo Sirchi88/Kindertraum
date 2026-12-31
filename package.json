@@ -11,7 +11,8 @@
     "render": "node tools/render.mjs",
     "e2e": "node tools/e2e.mjs",
     "single": "node tools/single.mjs",
-    "shots": "node tools/shots.mjs"
+    "shots": "node tools/shots.mjs",
+    "pages": "npm run build && node -e \"const f=require('fs');f.rmSync('docs',{recursive:true,force:true});f.cpSync('dist','docs',{recursive:true});f.writeFileSync('docs/.nojekyll','')\""
   },
   "dependencies": {
     "@fontsource/baloo-2": "^6.0.1",
